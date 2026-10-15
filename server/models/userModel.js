@@ -3,7 +3,7 @@ const { getDB } = require("../db/db");
 // 导入 MongoDB 的 ObjectId 类型，用于处理文档的 _id 字段
 const { ObjectId } = require("mongodb");
 // 导入 bcrypt 加密库，用于密码哈希加密和验证
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 
 // 定义用户模型类，封装所有用户相关的数据库操作
 class UserModel {

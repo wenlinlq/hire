@@ -51,13 +51,13 @@ var resumeAnalysesRouter = require("./routes/api/resumeAnalyses");
 
 var app = express();
 // 配置CORS中间件
-const allowedOrigins = ["http://47.109.205.191:5173", "http://localhost:5173"];
+const allowedOrigins = ["http://192.168.92.128:8080", "http://localhost:5173"];
 
 app.use(
   cors({
     origin: function (origin, callback) {
       if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
+        callback(null, origin);
       } else {
         callback(new Error("Not allowed by CORS"));
       }
