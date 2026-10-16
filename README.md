@@ -172,6 +172,29 @@ ai-hire/
 
 1. **创建岗位** → 2. **设置筛选规则** → 3. **接收投递** → 4. **AI简历筛选** → 5. **查看分析报告** → 6. **发送面试邀请** → 7. **安排面试** → 8. **录用决策**
 
+## 状态清单（局部 / 全局）
+
+项目没有 Redux / Zustand。前端用 `localStorage` + React Context 做跨页状态，页面内用 `useState`；后端 JWT 无 Session，业务数据在 MongoDB。判断标准：只在单个组件产生和消费的为**局部**；跨页面或跨组件读写的为**全局**；仅 HR/管理后台内部多页共享的标为**模块全局**。
+
+| 状态项 | 归属 | 理由 | 被哪些组件使用 |
+| --- | --- | --- | --- |
+| 表单输入、焦点、hover、下拉展开 | 局部 | 只在当前组件内产生和消费，提升后不影响别人 | 登录表单、`SiteNav` 用户菜单、各编辑弹窗 |
+| 大厅筛选条件、岗位列表、收藏/已投标记 | 局部 | 离开 `/hall` 即丢弃，不写入全局 Store | `page/hall` |
+| 首页轮播下标、推荐岗列表 | 局部 | 仅首页展示用 | `page/home` |
+| 简历文件、解析结果、优化文案 | 局部 | 仅简历分析页会话内有效 | `page/resume` |
+| 问答输入、对话数组、打字中标记 | 局部 | 刷新即清空，未做全局会话 | `page/ai-chat` |
+| 模拟面试/预面试当前题目与回答 | 局部 | 绑定单次面试流程 | `page/interview/*` |
+| 通知列表筛选、加载中 | 局部 | 列表页自己拉取和过滤 | `page/notifications` |
+| `token`、当前用户 `user` | **全局** | 登录后跨页面鉴权与展示，存在 `localStorage` | `userApi`、`api` 拦截器、`ProtectedRoute`、`SiteNav`、各业务 API |
+| 未读通知数、待办预面试数 | **全局** | `NotificationProvider` 挂在 `App`，导航栏与通知页共用 | `SiteNav`、`notifications/index` |
+| HR 岗位/候选人/岗位表单/`activeTab` | 模块全局 | `TeamProvider` 覆盖 `/team` 多子页，出工作台即无关 | `TeamDashboard`、`TeamJobs`、`TeamCandidates` 等 |
+| 管理员用户/团队列表与表单 | 模块全局 | `AdminProvider` 覆盖 `/admin` 多子页 | `AdminUser`、`AdminTeam`、`AdminDashboard` |
+| `req.user`（JWT 解码结果） | 请求局部 | 每次请求由中间件写入，请求结束即消失 | 需登录的 Controller |
+| 用户、岗位、投递、简历等集合 | **全局（持久化）** | 全站唯一数据源，多端共享 | 前后端所有业务接口 |
+| `NODE_ENV`、API Key | 进程全局 | 进程级配置，不随请求变 | `app.js`、AI / OCR Service |
+
+细节见 `client/README.md` 与 `server/README.md` 中的「状态清单」章节。
+
 ## 安全保障
 
 - **数据加密**: 用户数据传输全程加密（HTTPS）
