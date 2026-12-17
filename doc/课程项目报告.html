@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI招新助手 — 课程项目报告</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1f2933;
+      --muted: #5c6770;
+      --line: #d8dee6;
+      --bg: #f7f6f2;
+      --card: #fff;
+      --accent: #1f4e79;
+      --gold: #b0894a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Sans SC", "SimSun", serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.85;
+      font-size: 16px;
+    }
+    .header {
+      background: var(--accent);
+      color: #fff;
+      padding: 48px 24px 40px;
+      text-align: center;
+    }
+    .header h1 { font-size: 1.85rem; font-weight: 700; margin-bottom: 8px; }
+    .header p { opacity: .9; font-size: .95rem; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 28px 20px 72px; }
+    nav.toc {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+    nav.toc h2 { font-size: 1rem; color: var(--accent); margin-bottom: 8px; }
+    nav.toc ol { padding-left: 22px; }
+    nav.toc a { color: var(--accent); text-decoration: none; }
+    section.paper {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 36px 40px 40px;
+      margin-bottom: 22px;
+    }
+    section.paper > h2 {
+      font-size: 1.35rem;
+      color: var(--accent);
+      border-bottom: 2px solid var(--gold);
+      padding-bottom: 8px;
+      margin-bottom: 18px;
+    }
+    h3 { font-size: 1.08rem; margin: 22px 0 10px; color: #163a5c; }
+    h4 { font-size: 1rem; margin: 16px 0 8px; }
+    p { margin-bottom: 12px; text-align: justify; }
+    ul, ol { padding-left: 24px; margin-bottom: 12px; }
+    li { margin: 4px 0; }
+    .cap {
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+      margin: 6px 0 18px;
+    }
+    .fig {
+      background: #fff;
+      border: 1px solid #ccc;
+      padding: 12px 8px 4px;
+      overflow-x: auto;
+      margin: 12px 0 4px;
+    }
+    .shot {
+      border: 1px dashed #1f4e79;
+      background: #f3f7fb;
+      padding: 14px 16px;
+      margin: 10px 0 14px;
+    }
+    .shot b { color: var(--accent); }
+    figure { margin: 12px 0 16px; }
+    figure img {
+      display: block;
+      width: 100%;
+      max-height: 420px;
+      object-fit: contain;
+      background: #fafafa;
+      border: 1px solid #ccc;
+    }
+    .shot-ph {
+      border: 1px dashed #1f4e79;
+      background: #f3f7fb;
+      min-height: 88px;
+      padding: 16px;
+      color: #1f4e79;
+      text-align: center;
+      font-size: 14px;
+    }
+    figcaption {
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    pre {
+      background: #1e2430;
+      color: #e8edf4;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin: 8px 0 16px;
+    }
+    .src { font-size: 13px; color: var(--muted); margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 15px; }
+    th, td { border: 1px solid var(--line); padding: 8px 10px; vertical-align: top; }
+    th { background: #eef3f8; color: var(--accent); }
+    .legend { font-size: 13px; color: var(--muted); margin: 4px 0 12px; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>AI招新助手</h1>
+    <p>基于 Web 与 AI 的校园智能招新平台 · 课程项目报告</p>
+  </header>
+  <div class="wrap">
+    <nav class="toc">
+      <h2>目录</h2>
+      <ol>
+        <li><a href="#s1">概述</a></li>
+        <li><a href="#s2">总体设计</a></li>
+        <li><a href="#s3">详细实现</a></li>
+        <li><a href="#s4">总结与反思</a></li>
+      </ol>
+    </nav>
+
+    <section class="paper" id="s1">
+      <h2>1 概述</h2>
+      <h3>1.1 项目简介</h3>
+      <p>本课程项目名称为「AI招新助手」，是一套面向高校社团、实验室和学生组织的智能招新 Web 系统。与面向社会招聘的综合岗位网站不同，本项目把使用对象收敛为校园招新中的三类角色：学生、招聘负责人（HR）和系统管理员。学生在平台上浏览岗位、管理简历并完成投递；HR 发布岗位、查看候选人并发送面试邀请；管理员维护用户与团队。系统在招新主链路上接入大模型与文档识别能力，用于简历解析、简历筛选、AI 预面试和智能问答，使「收简历—初筛—通知」能够在同一套 Web 应用中完成。</p>
+      <p>项目采用前后端分离实现。前端为 React 18、TypeScript、Vite 与 TailwindCSS 构建的单页应用，路由使用 React Router，页面按角色划分。后端为 Node.js 与 Express 提供 REST 接口，使用 JWT 维持登录态，数据存储于 MongoDB，简历等文件保存在服务器 uploads 目录。人工智能相关调用统一放在后端服务层，避免浏览器直接持有第三方密钥。</p>
+
+      <h3>1.2 设计目的</h3>
+      <p>校园招新具有周期短、投递集中、组织分散、评价口径不统一等特点。传统做法依赖表格收集和人工筛选，效率低且反馈慢。本项目的设计目的可以概括为三点。第一，把分散的招新信息集中到招新大厅，让学生按岗位投递、跟踪状态并接收通知。第二，把重复性较高的初筛工作交给可配置的 AI 能力：岗位可选择是否开启简历筛选和预面试，未开启时仍走人工审核路径，保证业务不被模型绑死。第三，通过三级角色权限，把学生前台、HR 工作台和管理后台隔离开，避免越权操作。总体原则是：人做录用决策，系统做流程承载，AI 做辅助加速。</p>
+
+      <h3>1.3 方法、原则与工具</h3>
+      <p>方法上，先按角色梳理用例，再划分模块与接口，最后实现页面与数据落库。开发过程遵循前后端分离、接口先行和最小可行主链路优先：先保证「登录—浏览岗位—投递—通知」可演示，再叠加 AI 解析、筛选和预面试。</p>
+      <p>设计原则包括：（1）单一职责，页面只负责展示与交互，业务规则写在后端控制器；（2）权限前后端双重校验，前端路由守卫负责体验，后端 JWT 负责安全；（3）外部 AI 可降级，服务不可用时给出提示或默认评分，不阻断投递记录写入；（4）数据以文档模型表达嵌套结构，如岗位要求、解析结果，减少强行拆表。</p>
+      <p>主要工具与技术如下表。</p>
+      <table>
+        <thead><tr><th>类别</th><th>选用</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td>前端</td><td>React 18 / TypeScript / Vite / TailwindCSS / React Router</td><td>界面、路由、组件化与样式</td></tr>
+          <tr><td>后端</td><td>Node.js / Express</td><td>REST API、中间件、文件上传</td></tr>
+          <tr><td>数据</td><td>MongoDB / 本地 uploads</td><td>业务文档与简历文件</td></tr>
+          <tr><td>认证</td><td>JWT / bcrypt</td><td>登录态与密码存储</td></tr>
+          <tr><td>AI</td><td>阿里云百炼、百度 OCR；开发环境可接本地解析服务</td><td>问答、简历分析、筛选与预面试评分</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="paper" id="s2">
+      <h2>2 总体设计</h2>
+      <h3>2.1 总体规划</h3>
+      <p>总体按「三端用户 + 三层架构 + 一条招新主链」规划。三端即学生端、HR 端、管理端，共用同一套前端工程，通过角色与路由前缀区分工作台。三层即表现层、业务层、数据层。招新主链为：浏览岗位 → 选择简历投递 →（可选）AI 简历筛选 →（可选）AI 预面试 → 进入候选人池 → 通知与面试邀请。AI 能力作为主链上的可选项存在，由岗位字段 <code>aiResumeFilter</code> 与 <code>aiPreInterview</code> 控制，而不是独立于业务之外的演示页。</p>
+      <p>模块划分与信息架构一致：用户模块（登录注册、个人中心）、招新大厅、简历与 AI 分析、AI 服务（问答、模拟面试、预面试）、投递与通知、HR 管理（岗位、候选人、题库、筛选规则）、后台管理（用户、团队、配置）。后端按资源提供接口，例如 <code>/api/positions</code>、<code>/api/deliveries</code>、<code>/api/aiPreInterviews</code>、<code>/api/aiChat</code>。</p>
+
+      <h3>2.2 项目结构（思维导图）</h3>
+      <p>下图采用中心主题向外辐射的思维导图形式：中心为系统名称，一级分支为功能域，二级分支为具体能力。节点为圆角矩形，连线由中心指向一级、由一级指向二级，文字水平书写。</p>
+      <div class="fig">
+        <svg viewBox="0 0 980 520" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" font-size="13">
+          <!-- 中心 -->
+          <rect x="390" y="232" width="200" height="56" rx="28" fill="#fff" stroke="#000" stroke-width="1.6"/>
+          <text x="490" y="266" text-anchor="middle" font-size="16" font-weight="700">AI招新助手</text>
+
+          <!-- 左上 学生端 -->
+          <line x1="390" y1="250" x2="230" y2="90" stroke="#000" stroke-width="1.3"/>
+          <rect x="70" y="62" width="160" height="36" rx="8" fill="#fff" stroke="#000" stroke-width="1.3"/>
+          <text x="150" y="85" text-anchor="middle" font-weight="600">学生端</text>
+          <line x1="150" y1="98" x2="150" y2="118" stroke="#000"/>
+          <line x1="40" y1="118" x2="260" y2="118" stroke="#000"/>
+          <line x1="40" y1="118" x2="40" y2="132" stroke="#000"/>
+          <line x1="150" y1="118" x2="150" y2="132" stroke="#000"/>
+          <line x1="260" y1="118" x2="260" y2="132" stroke="#000"/>
+          <rect x="8" y="132" width="64" height="28" rx="4" fill="#fff" stroke="#000"/><text x="40" y="151" text-anchor="middle" font-size="12">大厅投递</text>
+          <rect x="118" y="132" width="64" height="28" rx="4" fill="#fff" stroke="#000"/><text x="150" y="151" text-anchor="middle" font-size="12">简历分析</text>
+          <rect x="228" y="132" width="64" height="28" rx="4" fill="#fff" stroke="#000"/><text x="260" y="151" text-anchor="middle" font-size="12">AI问答</text>
+
+          <!-- 右上 HR -->
+          <line x1="590" y1="250" x2="750" y2="90" stroke="#000" stroke-width="1.3"/>
+          <rect x="750" y="62" width="160" height="36" rx="8" fill="#fff" stroke="#000" stroke-width="1.3"/>
+          <text x="830" y="85" text-anchor="middle" font-weight="600">HR端</text>
+          <line x1="830" y1="98" x2="830" y2="118" stroke="#000"/>
+          <line x1="720" y1="118" x2="940" y2="118" stroke="#000"/>
+          <line x1="720" y1="118" x2="720" y2="132" stroke="#000"/>
+          <line x1="830" y1="118" x2="830" y2="132" stroke="#000"/>
+          <line x1="940" y1="118" x2="940" y2="132" stroke="#000"/>
+          <rect x="688" y="132" width="64" height="28" rx="4" fill="#fff" stroke="#000"/><text x="720" y="151" text-anchor="middle" font-size="12">岗位管理</text>
+          <rect x="798" y="132" width="64" height="28" rx="4" fill="#fff" stroke="#000"/><text x="830" y="151" text-anchor="middle" font-size="12">候选人</text>
+          <rect x="908" y="132" width="64" height="28" rx="4" fill="#fff" stroke="#000"/><text x="940" y="151" text-anchor="middle" font-size="12">题库规则</text>
+
+          <!-- 左 AI -->
+          <line x1="390" y1="260" x2="200" y2="260" stroke="#000" stroke-width="1.3"/>
+          <rect x="40" y="242" width="160" height="36" rx="8" fill="#fff" stroke="#000" stroke-width="1.3"/>
+          <text x="120" y="265" text-anchor="middle" font-weight="600">AI能力</text>
+          <line x1="120" y1="278" x2="120" y2="298" stroke="#000"/>
+          <line x1="30" y1="298" x2="210" y2="298" stroke="#000"/>
+          <line x1="30" y1="298" x2="30" y2="312" stroke="#000"/>
+          <line x1="120" y1="298" x2="120" y2="312" stroke="#000"/>
+          <line x1="210" y1="298" x2="210" y2="312" stroke="#000"/>
+          <rect x="0" y="312" width="60" height="28" rx="4" fill="#fff" stroke="#000"/><text x="30" y="331" text-anchor="middle" font-size="12">解析筛选</text>
+          <rect x="90" y="312" width="60" height="28" rx="4" fill="#fff" stroke="#000"/><text x="120" y="331" text-anchor="middle" font-size="12">预面试</text>
+          <rect x="180" y="312" width="60" height="28" rx="4" fill="#fff" stroke="#000"/><text x="210" y="331" text-anchor="middle" font-size="12">流式问答</text>
+
+          <!-- 右 管理 -->
+          <line x1="590" y1="260" x2="780" y2="260" stroke="#000" stroke-width="1.3"/>
+          <rect x="780" y="242" width="160" height="36" rx="8" fill="#fff" stroke="#000" stroke-width="1.3"/>
+          <text x="860" y="265" text-anchor="middle" font-weight="600">管理端</text>
+          <line x1="860" y1="278" x2="860" y2="312" stroke="#000"/>
+          <line x1="790" y1="312" x2="930" y2="312" stroke="#000"/>
+          <line x1="790" y1="312" x2="790" y2="326" stroke="#000"/>
+          <line x1="930" y1="312" x2="930" y2="326" stroke="#000"/>
+          <rect x="758" y="326" width="64" height="28" rx="4" fill="#fff" stroke="#000"/><text x="790" y="345" text-anchor="middle" font-size="12">用户管理</text>
+          <rect x="898" y="326" width="64" height="28" rx="4" fill="#fff" stroke="#000"/><text x="930" y="345" text-anchor="middle" font-size="12">团队配置</text>
+
+          <!-- 下 技术 -->
+          <line x1="490" y1="288" x2="490" y2="380" stroke="#000" stroke-width="1.3"/>
+          <rect x="390" y="380" width="200" height="36" rx="8" fill="#fff" stroke="#000" stroke-width="1.3"/>
+          <text x="490" y="403" text-anchor="middle" font-weight="600">技术与数据</text>
+          <line x1="490" y1="416" x2="490" y2="436" stroke="#000"/>
+          <line x1="250" y1="436" x2="730" y2="436" stroke="#000"/>
+          <line x1="250" y1="436" x2="250" y2="450" stroke="#000"/>
+          <line x1="370" y1="436" x2="370" y2="450" stroke="#000"/>
+          <line x1="490" y1="436" x2="490" y2="450" stroke="#000"/>
+          <line x1="610" y1="436" x2="610" y2="450" stroke="#000"/>
+          <line x1="730" y1="436" x2="730" y2="450" stroke="#000"/>
+          <rect x="210" y="450" width="80" height="28" rx="4" fill="#fff" stroke="#000"/><text x="250" y="469" text-anchor="middle" font-size="12">React前端</text>
+          <rect x="330" y="450" width="80" height="28" rx="4" fill="#fff" stroke="#000"/><text x="370" y="469" text-anchor="middle" font-size="12">Express</text>
+          <rect x="450" y="450" width="80" height="28" rx="4" fill="#fff" stroke="#000"/><text x="490" y="469" text-anchor="middle" font-size="12">MongoDB</text>
+          <rect x="570" y="450" width="80" height="28" rx="4" fill="#fff" stroke="#000"/><text x="610" y="469" text-anchor="middle" font-size="12">JWT权限</text>
+          <rect x="690" y="450" width="80" height="28" rx="4" fill="#fff" stroke="#000"/><text x="730" y="469" text-anchor="middle" font-size="12">百炼/OCR</text>
+        </svg>
+      </div>
+      <p class="cap">图 1　系统思维导图（中心主题—一级分支—二级分支）</p>
+      <p class="legend">画法说明：中心主题为圆角矩形；一级功能域由中心连出；二级能力挂在一级之下。无线交叉处优先上下左右四向展开。</p>
+
+      <h3>2.3 流程逻辑（流程图）</h3>
+      <p>主流程取「学生在线投递与智能预筛」。符号按程序流程图常用约定：起止为圆角矩形，处理为直角矩形，判断为菱形，流向为实线箭头，菱形出口标注「是」「否」。节点白底黑框，无彩色填充。</p>
+      <div class="fig">
+        <svg viewBox="0 0 760 1280" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans SC, Microsoft YaHei, sans-serif" font-size="14">
+          <defs>
+            <marker id="fb" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+              <polygon points="0,0 9,3.5 0,7" fill="#000"/>
+            </marker>
+          </defs>
+          <rect x="280" y="16" width="200" height="40" rx="20" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="42" text-anchor="middle">开始</text>
+          <line x1="380" y1="56" x2="380" y2="78" stroke="#000" marker-end="url(#fb)"/>
+
+          <rect x="250" y="80" width="260" height="44" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="107" text-anchor="middle">提交投递（岗位、简历）</text>
+          <line x1="380" y1="124" x2="380" y2="146" stroke="#000" marker-end="url(#fb)"/>
+
+          <rect x="250" y="148" width="260" height="44" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="175" text-anchor="middle">写入投递记录，次数加1</text>
+          <line x1="380" y1="192" x2="380" y2="214" stroke="#000" marker-end="url(#fb)"/>
+
+          <polygon points="380,216 500,270 380,324 260,270" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="266" text-anchor="middle">开启AI简历筛选？</text>
+          <text x="508" y="262" font-size="13">是</text>
+          <text x="392" y="336" font-size="13">否</text>
+
+          <line x1="500" y1="270" x2="580" y2="270" stroke="#000" marker-end="url(#fb)"/>
+          <rect x="580" y="248" width="150" height="44" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="655" y="268" text-anchor="middle" font-size="13">解析简历并评分</text>
+          <text x="655" y="284" text-anchor="middle" font-size="13">发送筛选通知</text>
+          <line x1="655" y1="292" x2="655" y2="318" stroke="#000" marker-end="url(#fb)"/>
+
+          <polygon points="655,320 745,368 655,416 565,368" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="655" y="364" text-anchor="middle" font-size="13">评分≥阈值？</text>
+          <text x="752" y="356" font-size="12">是</text>
+          <text x="667" y="428" font-size="12">否</text>
+
+          <line x1="655" y1="416" x2="655" y2="448" stroke="#000" marker-end="url(#fb)"/>
+          <rect x="575" y="450" width="160" height="40" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="655" y="475" text-anchor="middle" font-size="13">不入池，返回结果</text>
+          <line x1="655" y1="490" x2="655" y2="1102" stroke="#000"/>
+          <line x1="655" y1="1102" x2="510" y2="1102" stroke="#000" marker-end="url(#fb)"/>
+
+          <path d="M745,368 L755,368 L755,520 L380,520" fill="none" stroke="#000" marker-end="url(#fb)"/>
+          <line x1="380" y1="324" x2="380" y2="520" stroke="#000" marker-end="url(#fb)"/>
+
+          <polygon points="380,522 500,576 380,630 260,576" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="572" text-anchor="middle">开启AI预面试？</text>
+          <text x="508" y="568" font-size="13">是</text>
+          <text x="392" y="642" font-size="13">否</text>
+
+          <line x1="500" y1="576" x2="575" y2="576" stroke="#000" marker-end="url(#fb)"/>
+          <rect x="575" y="554" width="150" height="44" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="650" y="574" text-anchor="middle" font-size="13">创建预面试记录</text>
+          <text x="650" y="590" text-anchor="middle" font-size="13">发送邀请通知</text>
+          <line x1="650" y1="598" x2="650" y2="668" stroke="#000"/>
+          <line x1="650" y1="668" x2="380" y2="668" stroke="#000" marker-end="url(#fb)"/>
+
+          <rect x="250" y="670" width="260" height="44" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="697" text-anchor="middle">学生作答并提交预面试</text>
+          <line x1="380" y1="714" x2="380" y2="736" stroke="#000" marker-end="url(#fb)"/>
+          <rect x="250" y="738" width="260" height="44" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="765" text-anchor="middle">大模型评分，更新投递状态</text>
+          <line x1="380" y1="782" x2="380" y2="804" stroke="#000" marker-end="url(#fb)"/>
+
+          <polygon points="380,806 500,860 380,914 260,860" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="856" text-anchor="middle">预面试是否通过？</text>
+          <text x="508" y="852" font-size="13">是</text>
+          <text x="392" y="926" font-size="13">否</text>
+
+          <line x1="500" y1="860" x2="575" y2="860" stroke="#000" marker-end="url(#fb)"/>
+          <rect x="575" y="838" width="150" height="44" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="650" y="865" text-anchor="middle" font-size="13">加入候选人池</text>
+          <line x1="650" y1="882" x2="650" y2="948" stroke="#000"/>
+          <line x1="650" y1="948" x2="380" y2="948" stroke="#000" marker-end="url(#fb)"/>
+          <line x1="380" y1="914" x2="380" y2="948" stroke="#000" marker-end="url(#fb)"/>
+
+          <rect x="250" y="950" width="260" height="44" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="977" text-anchor="middle">发送预面试结果通知</text>
+          <line x1="380" y1="994" x2="380" y2="1078" stroke="#000" marker-end="url(#fb)"/>
+
+          <path d="M260,576 L120,576 L120,1078 L380,1078" fill="none" stroke="#000" marker-end="url(#fb)"/>
+          <rect x="50" y="554" width="140" height="44" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="120" y="574" text-anchor="middle" font-size="12">加入候选人池</text>
+          <text x="120" y="590" text-anchor="middle" font-size="12">发送投递成功通知</text>
+
+          <rect x="250" y="1080" width="260" height="44" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="1107" text-anchor="middle">前端展示投递结果</text>
+          <line x1="380" y1="1124" x2="380" y2="1146" stroke="#000" marker-end="url(#fb)"/>
+          <rect x="280" y="1148" width="200" height="40" rx="20" fill="#fff" stroke="#000" stroke-width="1.5"/>
+          <text x="380" y="1174" text-anchor="middle">结束</text>
+        </svg>
+      </div>
+      <p class="cap">图 2　学生在线投递与智能预筛流程图</p>
+      <p>读图要点：两个菱形对应岗位上的开关。筛选未通过走右侧处理后汇入结束；未开预面试走左侧「直接入池」。开启预面试时，学生作答后的通过与否都会发结果通知，通过者额外入池。</p>
+    </section>
+
+    <section class="paper" id="s3">
+      <h2>3 详细实现</h2>
+      <h3>3.1 运行与角色工作台</h3>
+      <p>前端开发服务器默认端口 5173，后端 Express 默认端口 3000，MongoDB 使用本地库。登录后根据 <code>role</code> 进入不同界面：学生使用大厅与个人中心，HR 使用 <code>/team</code> 工作台，管理员使用 <code>/admin</code>。路由上登录页独立，其余子路由包在 <code>ProtectedRoute</code> 中，未登录跳转登录页，学生访问管理路径会被重定向。下面按「学生使用 → HR 管理 → 管理员配置 → 通知闭环」说明界面实现，每张图后解释该页在系统中的作用。截图请保存到 <code>doc/screenshots/</code>，文件名与图注一致；未放入时页面显示占位框。</p>
+
+      <h4>3.1.1 统一登录入口</h4>
+      <p>三类角色共用 <code>/login</code>，不按角色拆三套登录页。提交后后端校验用户名密码，签发带 <code>role</code> 的 JWT，前端写入本地后跳转。这样入口简单，差异放到登录之后的菜单和路由守卫上。请用浏览器打开登录页，截取登录/注册表单全貌，不要带桌面图标。</p>
+      <figure>
+        <img src="screenshots/A-login.png" alt="登录页" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <div class="shot-ph" style="display:none">请截取 http://localhost:5173/login，保存为 screenshots/A-login.png</div>
+        <figcaption>图 3　登录与注册页（学生、HR、管理员共用入口）</figcaption>
+      </figure>
+      <p>图 3 说明系统没有做「学生入口 / 企业入口」两套站点，而是同一 SPA。角色字段在注册或管理员分配时写入用户表，后续所有页面只认 token 里的 <code>role</code>。答辩时可强调：入口统一，权限在路由和接口上再分。</p>
+
+      <h4>3.1.2 招新大厅：岗位信息聚合</h4>
+      <p>学生登录后进入招新大厅 <code>/hall</code>。该页从岗位接口拉取开放中的职位，以卡片展示名称、团队、截止时间等信息，并提供关键词或类型筛选。它对应信息架构里的「招新大厅模块」，目的是把分散的社团招新信息收在一处，而不是让学生到多个群里找链接。</p>
+      <figure>
+        <img src="screenshots/B-hall.png" alt="招新大厅" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <div class="shot-ph" style="display:none">请用学生账号打开 /hall，截岗位卡片和筛选条，保存为 screenshots/B-hall.png</div>
+        <figcaption>图 4　招新大厅岗位列表（学生端信息聚合）</figcaption>
+      </figure>
+      <p>读图 4 时注意两点：一是列表数据来自 MongoDB 的 positions 集合，状态为开放的才会出现；二是卡片点击进入详情，而不是在列表上直接把简历交出去，保证学生先看要求再投递。</p>
+
+      <h4>3.1.3 岗位详情与投递：主流程入口</h4>
+      <p>详情页 <code>/hall/:id</code> 展示岗位职责、技能要求和 AI 相关开关带来的提示（例如需要预面试）。学生选择已上传的简历后发起投递，前端调用 <code>POST /api/deliveries</code>。该页是第二章流程图的起点：后面筛不筛选、做不做预面试，都由岗位配置决定，学生侧只完成「选简历、提交」这一步。截图时尽量带上岗位要求文字和投递按钮；若已投过，可截成功提示或「已投递」状态。</p>
+      <figure>
+        <img src="screenshots/C-job-detail.png" alt="岗位详情与投递" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <div class="shot-ph" style="display:none">请用已有简历的学生账号打开某个 /hall/岗位id，截要求与投递区，保存为 screenshots/C-job-detail.png</div>
+        <figcaption>图 5　岗位详情与在线投递（招新主链入口）</figcaption>
+      </figure>
+      <p>图 5 对应后文 3.3 节控制器。界面看起来只是一个按钮，后端却会写投递记录、改计数，并按开关走筛选或预面试。讲解时不要把「点投递」说成简单插入一条数据。</p>
+
+      <h4>3.1.4 AI 简历分析：解析能力的学生侧呈现</h4>
+      <p>简历页 <code>/resume</code> 负责上传文件、查看解析结果和质量建议。它走 <code>/api/resumes/parse</code>，与投递时的「AI 筛选打分」不是同一条接口：前者帮助学生改简历，后者是 HR 侧初筛。开发环境可能打本地解析服务，生产走云端。截图应在已经解析完成的状态下取，能看到结构化字段或建议列表。</p>
+      <figure>
+        <img src="screenshots/D-resume.png" alt="AI简历分析" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <div class="shot-ph" style="display:none">请用学生账号打开 /resume，完成一次解析后截分析面板，保存为 screenshots/D-resume.png</div>
+        <figcaption>图 6　AI 简历分析页（解析结果展示）</figcaption>
+      </figure>
+      <p>图 6 用来说明「AI 接到了业务页，而不是单独的实验脚本」。若解析失败，页面应有错误提示（例如本地 8000 端口未开），这也体现 3.4 节的环境切换与降级。</p>
+
+      <h4>3.1.5 AI 智能问答：流式交互</h4>
+      <p><code>/ai-chat</code> 把招新咨询做成多轮对话。实现上前端 <code>fetch</code> 读响应流，把每个文本块拼进一条 AI 消息，所以截图最好选回答已经较长、能看出分段生成的对话，而不是一句「你好」。该页对应 3.5 节代码。</p>
+      <figure>
+        <img src="screenshots/E-ai-chat.png" alt="AI智能问答" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <div class="shot-ph" style="display:none">请打开 /ai-chat，问一个招新相关长问题，待回答展开后截对话，保存为 screenshots/E-ai-chat.png</div>
+        <figcaption>图 7　AI 智能问答（流式输出效果）</figcaption>
+      </figure>
+      <p>图 7 的右侧长回答若是一次性刷出，也能说明接口通了；若录屏更能体现流式。书面报告用静态图即可，文字里写明「实际交互为分块到达、前端累加渲染」。</p>
+
+      <h4>3.1.6 HR 岗位管理：把 AI 做成岗位配置</h4>
+      <p>HR 在 <code>/team/jobs</code> 维护本团队岗位。除了名称、人数、截止日，还可以打开 AI 简历筛选和 AI 预面试，并设置分数线。这是流程图里两个菱形的数据来源：开关写在岗位文档上，投递时后端读取，而不是学生临时选择。截图优先包含岗位列表，若有新建/编辑表单能看到上述开关则一并截入。</p>
+      <figure>
+        <img src="screenshots/F-team-jobs.png" alt="HR岗位管理" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <div class="shot-ph" style="display:none">请用 hr 账号打开 /team/jobs，截岗位列表或带 AI 开关的编辑表，保存为 screenshots/F-team-jobs.png</div>
+        <figcaption>图 8　HR 岗位管理（招新规则与 AI 开关）</figcaption>
+      </figure>
+      <p>图 8 解释了「可选 AI」如何落到产品上：不是全局强制所有岗位都预面试，而是每个岗位自己配置。这与概述里「AI 做辅助、不绑死业务」一致。</p>
+
+      <h4>3.1.7 候选人管理：投递链路的结果面</h4>
+      <p><code>/team/candidates</code> 展示进入候选人池的学生，数据来自报名记录、团队候选人列表等。学生投递通过筛选（或未开启筛选且无需预面试 / 预面试通过）后才会出现在这里。截表格或卡片列表，能看到姓名、岗位、状态即可。</p>
+      <figure>
+        <img src="screenshots/G-candidates.png" alt="候选人管理" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <div class="shot-ph" style="display:none">请用 hr 账号打开 /team/candidates，截候选人列表，保存为 screenshots/G-candidates.png</div>
+        <figcaption>图 9　HR 候选人管理（入池结果）</figcaption>
+      </figure>
+      <p>图 9 与图 5 是同一条链的两端：学生在详情页投递，HR 在此看到结果。若列表为空，说明还没有人走完入池条件，应先用测试账号按图 2 流程走一遍再截。</p>
+
+      <h4>3.1.8 管理后台：第三端</h4>
+      <p>管理员使用 <code>/admin</code> 维护用户和团队，不参与具体招新筛选。学生或 HR 直接访问该路径会被守卫拦住。截仪表盘或用户管理页，用于证明三角色都有界面，而不是只有前台。</p>
+      <figure>
+        <img src="screenshots/H-admin.png" alt="管理后台" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <div class="shot-ph" style="display:none">请用 admin 账号打开 /admin，截仪表盘或用户管理，保存为 screenshots/H-admin.png</div>
+        <figcaption>图 10　管理员后台（用户与团队配置）</figcaption>
+      </figure>
+      <p>图 10 对应 RBAC 中的 <code>admin</code>。讲解时可以补一句：管理员配好团队和 HR 账号后，招新业务才由 HR 在 <code>/team</code> 开展，职责分离。</p>
+
+      <h4>3.1.9 通知：流程末端反馈</h4>
+      <p>投递成功、筛选结果、预面试邀请和面试邀请都会写入通知集合，学生在 <code>/notifications</code> 查看。没有通知，流程图里「发通知」就只停留在后端日志。截一条真实业务通知（例如投递成功或预面试邀请），比截空列表更有说服力。</p>
+      <figure>
+        <img src="screenshots/I-notifications.png" alt="通知列表" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+        <div class="shot-ph" style="display:none">请打开 /notifications，截含投递或预面试内容的列表，保存为 screenshots/I-notifications.png</div>
+        <figcaption>图 11　通知列表（投递与预面试结果反馈）</figcaption>
+      </figure>
+      <p>图 11 把学生端体验收束起来：大厅看见岗、详情完成投、通知知道下一步。后文 3.2–3.5 从代码说明这些页面背后的守卫、投递、解析切换和流式问答是如何实现的。</p>
+
+      <h3>3.2 路由守卫与 RBAC</h3>
+      <p>实现思路：不单独建权限表，用户文档保存 <code>role</code>。前端根据路径前缀判断工作台；后端签发 JWT 时写入 <code>id、username、role</code>，后续请求用中间件校验。学生不能进入 <code>/admin</code> 与 <code>/team</code>，HR 不能进入 <code>/admin</code>。</p>
+      <p class="src">代码来源：<code>client/src/router/index.tsx</code>（登录页公开，其余纳入守卫）</p>
+      <pre>const router = createBrowserRouter([
+  {
+    path: "/login",
+    element: (
+      &lt;Suspense fallback={null}&gt;
+        &lt;Login /&gt;
+      &lt;/Suspense&gt;
+    ),
+  },
+  {
+    element: &lt;ProtectedRoute /&gt;,
+    children: [
+      { path: "/", element: ( /* Home */ ) },
+      // ... /hall、/resume、/team、/admin 等
+    ],
+  },
+]);</pre>
+      <p class="src">代码来源：<code>client/src/components/ProtectedRoute.tsx</code></p>
+      <pre>if (!isLoggedIn) {
+  return &lt;Navigate to="/login" state={{ from: location }} replace /&gt;;
+}
+
+const userRole = currentUser?.role;
+const isAdminPage = location.pathname.startsWith("/admin");
+const isTeamPage = location.pathname.startsWith("/team");
+
+if (userRole === "student" && (isAdminPage || isTeamPage)) {
+  alert("您没有权限访问该页面");
+  return &lt;Navigate to="/" replace /&gt;;
+}
+
+if (userRole === "hr" && isAdminPage) {
+  alert("您没有权限访问该页面");
+  return &lt;Navigate to="/team" replace /&gt;;
+}
+
+return &lt;Outlet /&gt;;</pre>
+      <p class="src">代码来源：<code>server/middlewares/authMiddleware.js</code>（生成与校验 JWT）</p>
+      <pre>function generateToken(user) {
+  const payload = {
+    id: user._id,
+    username: user.username,
+    role: user.role,
+  };
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: "24h" });
+}
+
+function verifyToken(req, res, next) {
+  const token = req.headers.authorization?.split(" ")[1];
+  if (!token) {
+    return res.status(401).json({ success: false, message: "未提供认证token" });
+  }
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (error) {
+    return res.status(401).json({ success: false, message: "无效的token" });
+  }
+}</pre>
+
+      <h3>3.3 投递与可选 AI 筛选</h3>
+      <p>实现思路：前端投递时带上 <code>userId、jobId、resumeId、hasAiPreInterview</code>。后端先落投递记录，再读岗位配置。若开启简历筛选，则取当前简历文件，经文档解析与大模型评分，更新 <code>aiScore</code> 与状态，并按模板发通知；未通过则不入候选人池。若开启预面试且筛选通过或未开启筛选，则创建预面试记录并发送邀请。两项都关闭则直接入池并通知投递成功。该逻辑集中在投递控制器，避免前端编排多步接口。</p>
+      <p class="src">代码来源：<code>server/controllers/deliveryController.js</code>　<code>createDelivery</code></p>
+      <pre>const deliveryData = {
+  userId,
+  jobId,
+  resumeId,
+  hasAiPreInterview: hasAiPreInterview || false,
+  status: hasAiPreInterview ? "pending_ai" : "in_candidate_pool",
+};
+
+const delivery = await deliveryModel.createDelivery(deliveryData);
+await positionModel.incrementApplyCount(jobId);
+
+const needAiResumeFilter = position.aiResumeFilter || false;
+const aiResumeFilterScore = position.aiResumeFilterScore || 60;
+
+if (needAiResumeFilter) {
+  const resume = await resumeModel.getCurrentResume(userId);
+  // ... 无简历则 screening_failed 并通知
+  const screeningResult = await this.analyzeResumeForScreening(filePath, position);
+  const overallScore = screeningResult.overallScore || 0;
+  const isPassed = overallScore &gt;= aiResumeFilterScore;
+  await deliveryModel.updateDelivery(delivery._id, {
+    aiScore: overallScore,
+    status: isPassed ? "in_candidate_pool" : "screening_failed",
+  });
+  // 通过则 addToCandidatePool；同时开启预面试则 createAiPreInterview
+}</pre>
+      <p>筛选评分函数明确走云端文档解析与百炼，与学生端「解析简历」可切换本地服务不是同一条路径：</p>
+      <p class="src">代码来源：同文件 <code>analyzeResumeForScreening</code></p>
+      <pre>const resumeContent = await baiduDocumentService.parseDocument(filePath);
+const screeningResult = await aliyunBailianService.analyzeResumeForScreening(
+  resumeContent,
+  jobRequirements,
+);
+return screeningResult;</pre>
+
+      <h3>3.4 简历解析的环境切换</h3>
+      <p>学生在简历页触发解析时，控制器根据 <code>NODE_ENV</code> 决定调用本地 SmartResume（默认 <code>http://localhost:8000</code>）还是百度加百炼。开发环境默认本地，便于调试；生产改为云端。本地服务未启动会返回 503。</p>
+      <p class="src">代码来源：<code>server/controllers/aiPreInterviewController.js</code></p>
+      <pre>const USE_SMARTRESUME =
+  NODE_ENV === "development" || process.env.USE_SMARTRESUME === "true";
+
+async parseResume(req, res) {
+  if (USE_SMARTRESUME) {
+    result = await this.parseResumeWithSmartResume(userId, resumeId, resumeContent, file);
+  } else {
+    result = await this.parseResumeWithCloudServices(userId, resumeId, resumeContent, file);
+  }
+  // ...
+}</pre>
+
+      <h3>3.5 智能问答流式输出</h3>
+      <p>实现思路：后端按 SSE 格式推送数据块；前端不用 EventSource（不便自定义 POST 与 Authorization），而用 <code>fetch</code> 读取 <code>ReadableStream</code>，按行解析 <code>data: </code>，把 <code>content</code> 追加到临时 AI 气泡。页面上表现为边生成边显示。</p>
+      <p class="src">代码来源：<code>client/src/api/aiChatApi.ts</code></p>
+      <pre>const response = await fetch(`${apiBase}/api/aiChat/ask-stream`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  },
+  body: JSON.stringify(params),
+});
+
+const reader = response.body?.getReader();
+const decoder = new TextDecoder("utf-8");
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  buffer += decoder.decode(value, { stream: true });
+  const lines = buffer.split("\\n\\n");
+  buffer = lines.pop() || "";
+  for (const line of lines) {
+    if (line.startsWith("data: ")) {
+      const data = JSON.parse(line.substring(6));
+      if (data.content === "[DONE]") continue;
+      onChunk(data.content);
+    }
+  }
+}</pre>
+      <p class="src">代码来源：<code>client/src/page/ai-chat/index.tsx</code>（把 chunk 拼进消息）</p>
+      <pre>await aiChatApi.askQuestionStream(
+  { question: inputValue, context },
+  (chunk) =&gt; {
+    setMessages((prev) =&gt;
+      prev.map((msg) =&gt;
+        msg.id === tempAiMessageId
+          ? { ...msg, content: msg.content + chunk }
+          : msg,
+      ),
+    );
+  },
+);</pre>
+      <p>以上代码与页面效果对应关系：截图 E 中逐字出现的回答，即来自该流式回调；截图 C 的投递则对应 3.3 节控制器；截图 F 中的 AI 开关决定流程图里两个菱形的走向。</p>
+    </section>
+
+    <section class="paper" id="s4">
+      <h2>4 总结与反思</h2>
+      <h3>4.1 总结</h3>
+      <p>本课程项目完成了一套可运行的校园招新 Web 系统。功能上覆盖学生投递、HR 管理与管理员配置；技术上落实了前后端分离、JWT 角色访问、MongoDB 文档存储，以及把大模型接到筛选、预面试和问答等真实步骤。对课程目标而言，前端练习了组件化、路由和权限界面，后端练习了 REST、中间件和外部服务封装，交互上实现了通知反馈与流式对话。项目证明：在课程周期内，用成熟框架搭业务闭环，比单独演示聊天框更接近实际系统。</p>
+      <p>收获主要有三方面。一是把需求写成角色与主链，避免功能清单膨胀。二是体会到权限必须前后端一起做，只藏菜单不够。三是外部 AI 要当「可失败依赖」处理，业务记录仍应落库，再用通知告诉用户结果。</p>
+
+      <h3>4.2 不足</h3>
+      <p>权限模型偏简化，没有角色表、权限表和用户—角色关联，三种角色写死在字段与路径判断里，扩展新角色成本高。JWT 密钥在代码中写死，不符合生产规范，应改为环境变量并支持轮换。AI 筛选失败时使用默认分数，可解释性不足，HR 难以判断模型依据。自动化测试与压力测试薄弱，流式接口、文件上传和 ObjectId 边界缺少系统用例。本地解析服务与云端筛选两套路径并存，文档若讲不清，答辩时容易把「解析」和「筛选」说混。</p>
+
+      <h3>4.3 改进思路</h3>
+      <p>后续可把 RBAC 升级为可配置菜单与动态路由，后端按权限点鉴权。密钥、模型地址、OCR 开关全部进入环境配置，并区分开发与生产。筛选结果保留要点证据（匹配技能、缺失项），减少「只给一个分数」。补充接口测试和关键路径的端到端脚本。部署上明确前端静态资源、后端进程与 MongoDB 的启动顺序，以及 uploads 目录备份。若继续做校园场景，还可以加强面试邀请日历和录用统计，使 HR 端从「能管」到「好用」。</p>
+      <p>总括一句：本项目的价值在于把校园招新流程产品化，并把 AI 嵌进可开关的业务步骤。它尚不是完备的生产系统，但作为课程项目，主链路清晰、技术点可讲、缺陷可承认，具备继续迭代的基础。</p>
+    </section>
+  </div>
+</body>
+</html>

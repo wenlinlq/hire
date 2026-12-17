@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>基于React+Node.js的人才招聘服务平台 — 项目介绍</title>
+    <style>
+      :root {
+        --c-bg: #0b1220;
+        --c-card: #ffffff;
+        --c-ink: #0f172a;
+        --c-sub: #475569;
+        --c-line: #e2e8f0;
+        --c-brand: #4f46e5; /* indigo */
+        --c-brand2: #06b6d4; /* cyan */
+        --c-acc: #10b981; /* green */
+        --c-acc2: #f59e0b; /* amber */
+        --grad: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+        --shadow:
+          0 30px 60px -20px rgba(2, 6, 23, 0.6),
+          0 8px 24px -12px rgba(2, 6, 23, 0.5);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        font-family:
+          "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+        background: var(--c-bg);
+        color: var(--c-ink);
+        overflow: hidden;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .stage {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        transform-origin: center center;
+      }
+      .slide {
+        position: absolute;
+        inset: 0;
+        background: var(--c-card);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        display: none;
+        padding: 56px 72px;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .slide.active {
+        display: flex;
+      }
+      .slide::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 6px;
+        background: var(--grad);
+      }
+
+      /* header bar on content slides */
+      .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--c-line);
+        padding-bottom: 18px;
+        margin-bottom: 28px;
+      }
+      .head .tag {
+        font-size: 14px;
+        letter-spacing: 2px;
+        color: var(--c-brand);
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .head h2 {
+        font-size: 30px;
+        font-weight: 800;
+        color: var(--c-ink);
+        letter-spacing: 1px;
+      }
+      .head .no {
+        font-size: 13px;
+        color: #94a3b8;
+        font-weight: 600;
+      }
+
+      .footer {
+        position: absolute;
+        left: 72px;
+        right: 72px;
+        bottom: 26px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #94a3b8;
+        border-top: 1px solid #f1f5f9;
+        padding-top: 10px;
+      }
+
+      /* ---------- Cover ---------- */
+      .cover {
+        background: var(--grad);
+        color: #fff;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .cover::before {
+        display: none;
+      }
+      .cover .badge {
+        display: inline-block;
+        padding: 8px 22px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-radius: 999px;
+        font-size: 14px;
+        letter-spacing: 4px;
+        margin-bottom: 30px;
+        backdrop-filter: blur(4px);
+      }
+      .cover h1 {
+        font-size: 54px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        line-height: 1.3;
+        margin-bottom: 18px;
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.15);
+      }
+      .cover .sub {
+        font-size: 20px;
+        opacity: 0.92;
+        letter-spacing: 6px;
+        margin-bottom: 50px;
+      }
+      .cover .meta {
+        display: flex;
+        gap: 40px;
+        font-size: 15px;
+        opacity: 0.85;
+      }
+      .cover .meta div span {
+        display: block;
+        font-size: 11px;
+        opacity: 0.7;
+        letter-spacing: 2px;
+        margin-bottom: 4px;
+      }
+
+      /* ---------- 通用 ---------- */
+      .body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .lead {
+        font-size: 17px;
+        line-height: 1.85;
+        color: var(--c-sub);
+        max-width: 1060px;
+      }
+      .lead b {
+        color: var(--c-ink);
+      }
+
+      .grid {
+        display: grid;
+        gap: 18px;
+      }
+      .col2 {
+        grid-template-columns: 1fr 1fr;
+      }
+      .col3 {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+      .col4 {
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+      }
+      .col2t {
+        grid-template-columns: 1.2fr 1fr;
+      }
+
+      .card {
+        background: #f8fafc;
+        border: 1px solid var(--c-line);
+        border-radius: 14px;
+        padding: 20px 22px;
+        position: relative;
+        transition: transform 0.2s;
+      }
+      .card .ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        color: #fff;
+        margin-bottom: 12px;
+        background: var(--grad);
+      }
+      .card h3 {
+        font-size: 17px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        color: var(--c-ink);
+      }
+      .card p {
+        font-size: 13.5px;
+        line-height: 1.7;
+        color: var(--c-sub);
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(79, 70, 229, 0.08);
+        color: var(--c-brand);
+      }
+
+      /* 技术选型 */
+      .stack {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 18px;
+      }
+      .stack .col {
+        background: #f8fafc;
+        border: 1px solid var(--c-line);
+        border-radius: 14px;
+        padding: 20px 22px;
+      }
+      .stack .col h3 {
+        font-size: 18px;
+        font-weight: 800;
+        margin-bottom: 6px;
+      }
+      .stack .col .kind {
+        font-size: 12px;
+        color: var(--c-brand);
+        letter-spacing: 1px;
+        font-weight: 700;
+        margin-bottom: 12px;
+      }
+      .stack .col ul {
+        list-style: none;
+      }
+      .stack .col li {
+        font-size: 13.5px;
+        line-height: 1.9;
+        color: var(--c-sub);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .stack .col li::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--c-brand2);
+        flex-shrink: 0;
+      }
+
+      /* 受众 */
+      .role {
+        background: #f8fafc;
+        border: 1px solid var(--c-line);
+        border-radius: 16px;
+        padding: 26px;
+        text-align: center;
+      }
+      .role .avatar {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        margin: 0 auto 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        color: #fff;
+      }
+      .role h3 {
+        font-size: 20px;
+        font-weight: 800;
+        margin-bottom: 6px;
+      }
+      .role .sc {
+        font-size: 12px;
+        color: var(--c-sub);
+        margin-bottom: 14px;
+        letter-spacing: 1px;
+      }
+      .role ul {
+        text-align: left;
+        list-style: none;
+      }
+      .role li {
+        font-size: 13px;
+        line-height: 1.8;
+        color: var(--c-sub);
+        padding-left: 16px;
+        position: relative;
+      }
+      .role li::before {
+        content: "›";
+        position: absolute;
+        left: 0;
+        color: var(--c-brand);
+        font-weight: 700;
+      }
+      .r1 .avatar {
+        background: linear-gradient(135deg, #4f46e5, #6366f1);
+      }
+      .r2 .avatar {
+        background: linear-gradient(135deg, #06b6d4, #0891b2);
+      }
+      .r3 .avatar {
+        background: linear-gradient(135deg, #10b981, #059669);
+      }
+
+      /* 信息架构树 */
+      .tree-wrap {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+        flex: 1;
+      }
+      .tree {
+        background: #f8fafc;
+        border: 1px solid var(--c-line);
+        border-radius: 14px;
+        padding: 22px 26px;
+        overflow: auto;
+      }
+      .tree h4 {
+        font-size: 15px;
+        color: var(--c-brand);
+        margin-bottom: 12px;
+        letter-spacing: 1px;
+      }
+      ul.t {
+        list-style: none;
+        font-size: 14px;
+        line-height: 2;
+        color: var(--c-sub);
+      }
+      ul.t li {
+        padding-left: 18px;
+        position: relative;
+      }
+      ul.t li.folder {
+        color: var(--c-ink);
+        font-weight: 600;
+      }
+      ul.t li.folder::before {
+        content: "▸";
+        position: absolute;
+        left: 0;
+        color: var(--c-brand2);
+      }
+      ul.t li.leaf::before {
+        content: "·";
+        position: absolute;
+        left: 2px;
+        color: #94a3b8;
+        font-weight: 700;
+      }
+      .legend {
+        font-size: 12px;
+        color: #94a3b8;
+        margin-top: auto;
+        display: flex;
+        gap: 18px;
+      }
+      .legend i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        margin-right: 5px;
+        vertical-align: middle;
+      }
+
+      /* 功能结构 */
+      .fmap {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+      .fbox {
+        background: #fff;
+        border: 1px solid var(--c-line);
+        border-radius: 12px;
+        padding: 14px 16px;
+        border-left: 4px solid var(--c-brand);
+      }
+      .fbox h4 {
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      .fbox p {
+        font-size: 11.5px;
+        line-height: 1.6;
+        color: var(--c-sub);
+      }
+      .fbox:nth-child(2) {
+        border-left-color: var(--c-brand2);
+      }
+      .fbox:nth-child(3) {
+        border-left-color: var(--c-acc);
+      }
+      .fbox:nth-child(4) {
+        border-left-color: var(--c-acc2);
+      }
+      .fbox:nth-child(5) {
+        border-left-color: var(--c-brand);
+      }
+      .fbox:nth-child(6) {
+        border-left-color: var(--c-brand2);
+      }
+      .fbox:nth-child(7) {
+        border-left-color: var(--c-acc);
+      }
+      .fbox:nth-child(8) {
+        border-left-color: var(--c-acc2);
+      }
+      .fbox:nth-child(9) {
+        border-left-color: var(--c-brand);
+      }
+      .fbox:nth-child(10) {
+        border-left-color: var(--c-brand2);
+      }
+      .fbox:nth-child(11) {
+        border-left-color: var(--c-acc);
+      }
+      .fbox:nth-child(12) {
+        border-left-color: var(--c-acc2);
+      }
+
+      /* 核心功能 */
+      .feat {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 22px;
+      }
+      .fitem {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        background: #f8fafc;
+        border: 1px solid var(--c-line);
+        border-radius: 12px;
+        padding: 14px 18px;
+      }
+      .fitem .num {
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: var(--grad);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        font-weight: 800;
+      }
+      .fitem h4 {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 3px;
+      }
+      .fitem p {
+        font-size: 12.5px;
+        line-height: 1.65;
+        color: var(--c-sub);
+      }
+
+      /* closing */
+      .closing {
+        background: var(--grad);
+        color: #fff;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .closing::before {
+        display: none;
+      }
+      .closing h1 {
+        font-size: 64px;
+        font-weight: 900;
+        letter-spacing: 6px;
+        margin-bottom: 14px;
+      }
+      .closing p {
+        font-size: 18px;
+        opacity: 0.9;
+        letter-spacing: 3px;
+      }
+
+      .hint {
+        position: fixed;
+        top: 16px;
+        right: 18px;
+        color: #64748b;
+        font-size: 12px;
+        z-index: 50;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <!-- 1 封面 -->
+      <section class="slide cover active">
+        <div>
+          <h1>基于 React + Node.js 的<br />人才招聘服务平台</h1>
+          <div class="sub">设 计 与 实 现</div>
+          <div class="meta">
+            <div><span>课题方向</span>Web 全栈 · 前后端分离</div>
+            <div><span>技术栈</span>React · Express · MongoDB</div>
+            <div><span>汇报人</span>温玲</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 项目背景 -->
+      <section class="slide">
+        <div class="head">
+          <div>
+            <div class="tag">01 / Background</div>
+            <h2>项目背景</h2>
+          </div>
+          <div class="no">02 / 08</div>
+        </div>
+        <div class="body">
+          <div class="lead">
+            随着<b>人才流动加快、企业招聘规模扩大</b>，岗位发布、简历收集、候选人筛选与面试组织成为高频业务。传统方式依赖邮件、招聘网站群发和
+            Excel 表格，已难以满足效率与公平性的双重要求。
+          </div>
+          <div class="grid col4">
+            <div class="card">
+              <div class="ico">①</div>
+              <h3>信息分散</h3>
+              <p>招聘信息散布于邮件、网站、社交群，求职者获取不便、易遗漏。</p>
+            </div>
+            <div class="card">
+              <div class="ico">②</div>
+              <h3>简历混乱</h3>
+              <p>依赖邮件附件投递，版本难统一，筛选过程缺乏留痕。</p>
+            </div>
+            <div class="card">
+              <div class="ico">③</div>
+              <h3>进度不透明</h3>
+              <p>投递状态、面试安排、结果反馈依赖人工沟通，易冲突、易遗漏。</p>
+            </div>
+            <div class="card">
+              <div class="ico">④</div>
+              <h3>数据无留存</h3>
+              <p>投递、面试、录用数据分散，无法进行统计分析与复盘。</p>
+            </div>
+          </div>
+          <div
+            class="card"
+            style="
+              background: linear-gradient(
+                135deg,
+                rgba(79, 70, 229, 0.06),
+                rgba(6, 182, 212, 0.06)
+              );
+              border-color: #c7d2fe;
+            "
+          >
+            <p style="font-size: 14.5px; line-height: 1.8">
+              <b>商业平台之困：</b>智联招聘、BOSS
+              直聘等功能全面但系统庞大、定制成本高；<b>本项目差异化</b>——聚焦纯业务流程数字化，为求职者、招聘者、超级管理员构建轻量化、可自主部署的招聘服务平台。
+            </p>
+          </div>
+        </div>
+        <div class="footer">
+          <span>基于 React + Node.js 的人才招聘服务平台</span
+          ><span>项目背景</span>
+        </div>
+      </section>
+
+      <!-- 3 技术选型 -->
+      <section class="slide">
+        <div class="head">
+          <div>
+            <div class="tag">02 / Tech Stack</div>
+            <h2>技术选型</h2>
+          </div>
+          <div class="no">03 / 08</div>
+        </div>
+        <div class="body">
+          <div class="stack">
+            <div class="col">
+              <div class="kind">FRONTEND · 前端</div>
+              <h3 style="color: var(--c-brand)">React 19 生态</h3>
+              <ul>
+                <li>React 19 + TypeScript</li>
+                <li>Vite 构建 · 热更新</li>
+                <li>TailwindCSS 响应式布局</li>
+                <li>react-router-dom 路由</li>
+                <li>Axios 接口封装</li>
+                <li>ECharts 数据可视化</li>
+              </ul>
+            </div>
+            <div class="col">
+              <div class="kind">BACKEND · 后端</div>
+              <h3 style="color: var(--c-brand2)">Node.js + Express</h3>
+              <ul>
+                <li>Express 路由 / 控制器 / 中间件</li>
+                <li>jsonwebtoken — JWT 鉴权</li>
+                <li>bcrypt — 密码加密</li>
+                <li>multer — 文件上传</li>
+                <li>pdf-parse — 简历文本提取</li>
+                <li>cors — 跨域白名单</li>
+              </ul>
+            </div>
+            <div class="col">
+              <div class="kind">DATA &amp; ARCH · 数据与架构</div>
+              <h3 style="color: var(--c-acc)">MongoDB + B/S</h3>
+              <ul>
+                <li>MongoDB 文档型存储</li>
+                <li>Mongoose 模型定义</li>
+                <li>唯一 / 复合 / 全文索引</li>
+                <li>B/S 架构 · 前后端分离</li>
+                <li>RESTful API 统一响应</li>
+                <li>RBAC 角色权限控制</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card" style="text-align: center; padding: 14px">
+            <span class="pill">前后端分离</span>
+            <span class="pill">JWT 无状态鉴权</span>
+            <span class="pill">RBAC 三端权限</span>
+            <span class="pill">CORS 白名单</span>
+            <span class="pill">响应式适配</span>
+          </div>
+        </div>
+        <div class="footer">
+          <span>基于 React + Node.js 的人才招聘服务平台</span
+          ><span>技术选型</span>
+        </div>
+      </section>
+
+      <!-- 4 项目受众 -->
+      <section class="slide">
+        <div class="head">
+          <div>
+            <div class="tag">03 / Audiences</div>
+            <h2>项目受众</h2>
+          </div>
+          <div class="no">04 / 08</div>
+        </div>
+        <div class="body">
+          <div class="lead">
+            平台面向三类核心角色，通过
+            <b>RBAC 权限模型</b
+            >实现功能与数据的隔离，不同角色登录后进入不同的工作台与路由。
+          </div>
+          <div class="grid col3" style="margin-top: 6px">
+            <div class="role r1">
+              <div class="avatar">👤</div>
+              <h3>求职者</h3>
+              <div class="sc">JOB SEEKER</div>
+              <ul>
+                <li>浏览 / 搜索岗位</li>
+                <li>上传与管理简历</li>
+                <li>投递报名、收藏岗位</li>
+                <li>查看面试邀请</li>
+                <li>接收站内通知</li>
+              </ul>
+            </div>
+            <div class="role r2">
+              <div class="avatar">🏢</div>
+              <h3>招聘者</h3>
+              <div class="sc">RECRUITER</div>
+              <ul>
+                <li>管理所属团队与成员</li>
+                <li>发布 / 编辑 / 下架岗位</li>
+                <li>筛选候选人、变更状态</li>
+                <li>发起面试邀请</li>
+                <li>维护面试题库</li>
+              </ul>
+            </div>
+            <div class="role r3">
+              <div class="avatar">🛡️</div>
+              <h3>超级管理员</h3>
+              <div class="sc">SUPER ADMIN</div>
+              <ul>
+                <li>平台数据看板</li>
+                <li>全平台用户管理</li>
+                <li>团队管理与审核</li>
+                <li>系统配置维护</li>
+                <li>统计可视化分析</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>基于 React + Node.js 的人才招聘服务平台</span
+          ><span>项目受众</span>
+        </div>
+      </section>
+
+      <!-- 5 信息架构 -->
+      <section class="slide">
+        <div class="head">
+          <div>
+            <div class="tag">04 / Information Architecture</div>
+            <h2>信息架构</h2>
+          </div>
+          <div class="no">05 / 08</div>
+        </div>
+        <div class="body">
+          <div class="lead">
+            平台前端路由结构如下，三端入口清晰、路由守卫按角色拦截越权访问。
+          </div>
+          <div class="tree-wrap">
+            <div class="tree">
+              <h4>求职者端 · 公共区</h4>
+              <ul class="t">
+                <li class="folder">/login　登录 / 注册</li>
+                <li class="folder">/　首页</li>
+                <li class="folder">/hall　岗位大厅</li>
+                <li class="leaf">/hall/:id　岗位详情</li>
+                <li class="folder">/profile　个人中心</li>
+                <li class="leaf">/profile　个人信息</li>
+                <li class="leaf">/profile/resume　我的简历</li>
+                <li class="leaf">/profile/interviews　我的面试</li>
+                <li class="leaf">/profile/favorites　我的收藏</li>
+                <li class="folder">/notifications　通知中心</li>
+                <li class="leaf">/notifications/:id　通知详情</li>
+              </ul>
+            </div>
+            <div class="tree">
+              <h4>招聘者端 · 团队工作台</h4>
+              <ul class="t">
+                <li class="folder">/team　团队工作台</li>
+                <li class="leaf">/team　团队概览 Dashboard</li>
+                <li class="leaf">/team/jobs　岗位管理</li>
+                <li class="leaf">/team/candidates　候选人筛选</li>
+                <li class="leaf">/team/questions　面试题库</li>
+                <li class="leaf">/team/notifications　团队通知</li>
+              </ul>
+              <h4 style="margin-top: 18px">超级管理员端 · 管理后台</h4>
+              <ul class="t">
+                <li class="folder">/admin　管理后台</li>
+                <li class="leaf">/admin　数据看板</li>
+                <li class="leaf">/admin/user　用户管理</li>
+                <li class="leaf">/admin/team　团队管理</li>
+                <li class="leaf">/admin/config　系统配置</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>基于 React + Node.js 的人才招聘服务平台</span
+          ><span>信息架构</span>
+        </div>
+      </section>
+
+      <!-- 6 功能结构 -->
+      <section class="slide">
+        <div class="head">
+          <div>
+            <div class="tag">05 / Functional Structure</div>
+            <h2>功能结构</h2>
+          </div>
+          <div class="no">06 / 08</div>
+        </div>
+        <div class="body">
+          <div class="lead">
+            平台围绕招聘业务全流程划分为
+            <b>11 个功能模块</b>，覆盖从账号认证到数据可视化的完整链路。
+          </div>
+          <div class="fmap">
+            <div class="fbox">
+              <h4>认证与权限</h4>
+              <p>注册 / 登录 / 信息 / 改密，JWT + bcrypt，前后端角色校验</p>
+            </div>
+            <div class="fbox">
+              <h4>团队管理</h4>
+              <p>创建 / 更新 / 成员维护 / 负责人关联，数据按团队隔离</p>
+            </div>
+            <div class="fbox">
+              <h4>岗位管理</h4>
+              <p>发布 / 编辑 / 下架 / 列表 / 详情 / 关键词搜索 / 计数</p>
+            </div>
+            <div class="fbox">
+              <h4>投递与报名</h4>
+              <p>复合唯一索引防重复，状态流转：待筛选→通过/淘汰→面试→录用</p>
+            </div>
+            <div class="fbox">
+              <h4>简历管理</h4>
+              <p>PDF 上传 / 文本提取 / 多份简历 / isActive 标记当前简历</p>
+            </div>
+            <div class="fbox">
+              <h4>收藏管理</h4>
+              <p>收藏切换 / 状态检查 / 收藏列表，复合索引防重复</p>
+            </div>
+            <div class="fbox">
+              <h4>面试邀请</h4>
+              <p>创建 / 确认 / 拒绝 / 结果录入，记录轮次与面试方式</p>
+            </div>
+            <div class="fbox">
+              <h4>通知系统</h4>
+              <p>模板 / 生成 / 未读计数 / 已读标记，关键节点自动触发</p>
+            </div>
+            <div class="fbox">
+              <h4>面试题库</h4>
+              <p>题目维护与分类，供招聘者组织面试参考</p>
+            </div>
+            <div class="fbox">
+              <h4>管理后台</h4>
+              <p>仪表盘 / 用户管理 / 团队管理 / 系统配置</p>
+            </div>
+            <div class="fbox">
+              <h4>数据可视化</h4>
+              <p>ECharts：投递趋势 / 岗位对比 / 状态分布 / 平台总览</p>
+            </div>
+            <div class="fbox">
+              <h4>文件与安全</h4>
+              <p>上传类型与大小限制，CORS 白名单，密码加密存储</p>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>基于 React + Node.js 的人才招聘服务平台</span
+          ><span>功能结构</span>
+        </div>
+      </section>
+
+      <!-- 7 项目核心功能 -->
+      <section class="slide">
+        <div class="head">
+          <div>
+            <div class="tag">06 / Core Features</div>
+            <h2>项目核心功能</h2>
+          </div>
+          <div class="no">07 / 08</div>
+        </div>
+        <div class="body">
+          <div class="lead">
+            系统以<b>业务流程闭环、权限隔离、数据一致性</b>为核心，形成以下 7
+            项关键能力：
+          </div>
+          <div class="feat">
+            <div class="fitem">
+              <div class="num">1</div>
+              <div>
+                <h4>三端权限隔离</h4>
+                <p>
+                  RBAC + JWT，求职者 / 招聘者 /
+                  超级管理员路由与数据双向隔离，前端守卫 + 后端中间件防越权。
+                </p>
+              </div>
+            </div>
+            <div class="fitem">
+              <div class="num">2</div>
+              <div>
+                <h4>完整业务闭环</h4>
+                <p>
+                  岗位发布 → 浏览投递 → 筛选 → 面试 →
+                  录用，全流程状态可追踪、可留痕。
+                </p>
+              </div>
+            </div>
+            <div class="fitem">
+              <div class="num">3</div>
+              <div>
+                <h4>重复投递并发控制</h4>
+                <p>
+                  userId + positionId
+                  复合唯一索引，杜绝并发下重复投递与重复收藏。
+                </p>
+              </div>
+            </div>
+            <div class="fitem">
+              <div class="num">4</div>
+              <div>
+                <h4>多简历智能切换</h4>
+                <p>
+                  支持多份 PDF 简历，isActive
+                  标记当前生效简历，上传新简历自动切换旧简历状态。
+                </p>
+              </div>
+            </div>
+            <div class="fitem">
+              <div class="num">5</div>
+              <div>
+                <h4>站内通知实时触达</h4>
+                <p>
+                  投递状态变更、面试邀约等关键节点自动生成通知，未读计数实时更新。
+                </p>
+              </div>
+            </div>
+            <div class="fitem">
+              <div class="num">6</div>
+              <div>
+                <h4>数据可视化决策支持</h4>
+                <p>
+                  ECharts
+                  展示投递量趋势、岗位热度对比、候选人状态分布，辅助招聘决策。
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <span>基于 React + Node.js 的人才招聘服务平台</span
+          ><span>项目核心功能</span>
+        </div>
+      </section>
+
+      <!-- 8 结束 -->
+      <section class="slide closing">
+        <div>
+          <h1>谢 谢 聆 听</h1>
+          <p>THANKS FOR WATCHING · 敬请指正</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="hint">← → / 空格 翻页　·　F 全屏</div>
+
+    <script>
+      (function () {
+        const stage = document.getElementById("stage");
+        const slides = document.querySelectorAll(".slide");
+        const total = slides.length;
+        let cur = 0;
+
+        function go(i) {
+          cur = Math.max(0, Math.min(total - 1, i));
+          slides.forEach((s, k) => s.classList.toggle("active", k === cur));
+        }
+        function fit() {
+          const sw = window.innerWidth,
+            sh = window.innerHeight;
+          const scale = Math.min(sw / 1280, sh / 720) * 0.96;
+          stage.style.transform = "scale(" + scale + ")";
+        }
+        window.addEventListener("resize", fit);
+        fit();
+
+        document.addEventListener("keydown", (e) => {
+          if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) {
+            e.preventDefault();
+            go(cur + 1);
+          } else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) {
+            e.preventDefault();
+            go(cur - 1);
+          } else if (e.key === "Home") go(0);
+          else if (e.key === "End") go(total - 1);
+          else if (e.key === "f" || e.key === "F") {
+            if (!document.fullscreenElement)
+              document.documentElement.requestFullscreen();
+            else document.exitFullscreen();
+          }
+        });
+        go(0);
+      })();
+    </script>
+  </body>
+</html>

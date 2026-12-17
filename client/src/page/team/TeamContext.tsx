@@ -1,5 +1,6 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from "react";
 import positionApi from "../../api/positionApi";
+import addressApi, { type Address } from "../../api/addressApi";
 import applicationApi from "../../api/applicationApi";
 import userApi from "../../api/userApi";
 import * as questionBankApi from "../../api/questionBankApi";
@@ -14,7 +15,8 @@ type AdminTab =
   | "jobs"
   | "candidates"
   | "questions"
-  | "notifications";
+  | "notifications"
+  | "addresses";
 type AdminModal =
   | "job"
   | "candidate"
@@ -51,6 +53,7 @@ interface Job {
   aiPreInterviewScore?: number;
   salary?: string;
   interviewType?: string;
+  workAddress?: string;
   aiResumeFilter?: boolean;
   aiResumeFilterScore?: number;
   aiResumeFilterSkills?: string[];
@@ -74,12 +77,7 @@ interface JobFormState {
   deadline: string;
   teamId: string;
   interviewType: string;
-  aiQuestionBankId: string;
-  aiPreInterview: boolean;
-  aiPreInterviewScore: number;
-  aiResumeFilter: boolean;
-  aiResumeFilterScore: number;
-  aiResumeFilterSkills: string[];
+  workAddress: string;
 }
 
 interface Question {
@@ -105,6 +103,10 @@ interface TeamContextType {
   openModal: (modalType: AdminModal) => void;
   jobs: Job[];
   setJobs: (jobs: Job[]) => void;
+  addresses: Address[];
+  isLoadingAddresses: boolean;
+  errorAddresses: string | null;
+  fetchAddresses: () => Promise<void>;
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
   error: string | null;
@@ -113,8 +115,6 @@ interface TeamContextType {
   setJobForm: (form: JobFormState) => void;
   skillsInput: string;
   setSkillsInput: (input: string) => void;
-  aiResumeFilterSkillsInput: string;
-  setAiResumeFilterSkillsInput: (input: string) => void;
   currentJobId: string | null;
   setCurrentJobId: (id: string | null) => void;
   questionBanks: questionBankApi.QuestionBank[];
@@ -217,6 +217,10 @@ export function TeamProvider({ children }: { children: ReactNode }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  // 地址管理列表（用于职位表单选择工作地址）
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [isLoadingAddresses, setIsLoadingAddresses] = useState<boolean>(false);
+  const [errorAddresses, setErrorAddresses] = useState<string | null>(null);
   const [jobForm, setJobForm] = useState<JobFormState>({
     title: "",
     type: "full-time",
@@ -235,15 +239,9 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     deadline: "",
     teamId: "",
     interviewType: "online",
-    aiQuestionBankId: "",
-    aiPreInterview: false,
-    aiPreInterviewScore: 60,
-    aiResumeFilter: false,
-    aiResumeFilterScore: 60,
-    aiResumeFilterSkills: [],
+    workAddress: "",
   });
   const [skillsInput, setSkillsInput] = useState<string>("");
-  const [aiResumeFilterSkillsInput, setAiResumeFilterSkillsInput] = useState<string>("");
   const [currentJobId, setCurrentJobId] = useState<string | null>(null);
 
   interface Question {
@@ -381,19 +379,7 @@ export function TeamProvider({ children }: { children: ReactNode }) {
         console.log("获取的所有职位列表:", jobList);
       }
       if (Array.isArray(jobList)) {
-        const jobsWithQuestionBankNames = jobList.map((job) => {
-          if (job.aiQuestionBankId) {
-            const questionBank = questionBanks.find(
-              (bank) => bank._id === job.aiQuestionBankId,
-            );
-            return {
-              ...job,
-              aiQuestionBankName: questionBank?.title || "已设置",
-            };
-          }
-          return job;
-        });
-        setJobs(jobsWithQuestionBankNames);
+        setJobs(jobList);
       } else {
         setJobs([]);
       }
@@ -403,6 +389,25 @@ export function TeamProvider({ children }: { children: ReactNode }) {
       setJobs([]);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const fetchAddresses = async () => {
+    if (!currentUser?.team) {
+      setAddresses([]);
+      return;
+    }
+    setIsLoadingAddresses(true);
+    setErrorAddresses(null);
+    try {
+      const list = await addressApi.getAddressesByTeam(currentUser.team);
+      setAddresses(Array.isArray(list) ? list : []);
+    } catch (err: any) {
+      console.error("获取地址列表错误:", err);
+      setErrorAddresses(err.message || "获取地址列表失败");
+      setAddresses([]);
+    } finally {
+      setIsLoadingAddresses(false);
     }
   };
 
@@ -512,6 +517,7 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     if (currentUser) {
       fetchJobs();
       fetchCandidates();
+      fetchAddresses();
     }
   }, [currentUser]);
 
@@ -534,6 +540,10 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     openModal,
     jobs,
     setJobs,
+    addresses,
+    isLoadingAddresses,
+    errorAddresses,
+    fetchAddresses,
     isLoading,
     setIsLoading,
     error,
@@ -542,8 +552,6 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     setJobForm,
     skillsInput,
     setSkillsInput,
-    aiResumeFilterSkillsInput,
-    setAiResumeFilterSkillsInput,
     currentJobId,
     setCurrentJobId,
     questionBanks,

@@ -36,6 +36,7 @@ var indexRouter = require("./routes/index");
 var usersRouter = require("./routes/api/users");
 var teamsRouter = require("./routes/api/teams");
 var positionsRouter = require("./routes/api/positions");
+var addressesRouter = require("./routes/api/addresses");
 var applicationsRouter = require("./routes/api/applications");
 var favoritesRouter = require("./routes/api/favorites");
 var resumesRouter = require("./routes/api/resumes");
@@ -51,7 +52,11 @@ var resumeAnalysesRouter = require("./routes/api/resumeAnalyses");
 
 var app = express();
 // 配置CORS中间件
-const allowedOrigins = ["http://192.168.92.128:8080", "http://localhost:5173"];
+const allowedOrigins = [
+  "http://192.168.92.128:8080",
+  "http://localhost:5173",
+  "http://localhost:5174",
+];
 
 app.use(
   cors({
@@ -84,6 +89,7 @@ app.use("/", indexRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/teams", teamsRouter);
 app.use("/api/positions", positionsRouter);
+app.use("/api/addresses", addressesRouter);
 app.use("/api/applications", applicationsRouter);
 app.use("/api/favorites", favoritesRouter);
 app.use("/api/resumes", resumesRouter);

@@ -69,7 +69,7 @@ function AdminLayout() {
         <div className="border-b border-neutral-200 p-4">
           <div className="flex items-center space-x-2">
             <LogoMark className="h-8 w-8 text-primary-600" />
-            <span className="text-xl font-bold text-neutral-800">AI招聘</span>
+            <span className="text-xl font-bold text-neutral-800">人才招聘</span>
           </div>
         </div>
 

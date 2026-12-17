@@ -7,7 +7,11 @@ interface Team {
   description: string;
   logo: string;
   leader: string;
-  contact: string;
+  contact: {
+    email?: string;
+    phone?: string;
+    location?: string;
+  };
   members: string[];
   createdAt: Date;
   updatedAt: Date;

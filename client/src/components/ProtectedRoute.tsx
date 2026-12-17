@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { Navigate, useLocation, Outlet } from "react-router-dom";
+import {
+  Navigate,
+  useLocation,
+  Outlet,
+  ScrollRestoration,
+} from "react-router-dom";
 import userApi from "../api/userApi";
 
 const ProtectedRoute: React.FC = () => {
@@ -48,7 +53,12 @@ const ProtectedRoute: React.FC = () => {
   // 提示信息在team页面内部显示
 
   // 如果用户已登录且有权限，渲染子路由
-  return <Outlet />;
+  return (
+    <>
+      <ScrollRestoration />
+      <Outlet />
+    </>
+  );
 };
 
 export default ProtectedRoute;

@@ -21,6 +21,8 @@ function TeamLayout() {
     openModal,
     jobs,
     setJobs,
+    addresses,
+    fetchAddresses,
     isLoading,
     setIsLoading,
     error,
@@ -29,11 +31,8 @@ function TeamLayout() {
     setJobForm,
     skillsInput,
     setSkillsInput,
-    aiResumeFilterSkillsInput,
-    setAiResumeFilterSkillsInput,
     currentJobId,
     setCurrentJobId,
-    questionBanks,
     setQuestionBanks,
     isLoadingQuestionBanks,
     setIsLoadingQuestionBanks,
@@ -130,10 +129,19 @@ function TeamLayout() {
       setActiveTab("questions");
     } else if (path.includes("/team/notifications")) {
       setActiveTab("notifications");
+    } else if (path.includes("/team/addresses")) {
+      setActiveTab("addresses");
     } else {
       setActiveTab("dashboard");
     }
   }, [location.pathname, setActiveTab]);
+
+  useEffect(() => {
+    if (modal === "job") {
+      // 打开职位弹窗时刷新地址列表，保证工作地址下拉数据最新
+      fetchAddresses();
+    }
+  }, [modal]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -144,6 +152,7 @@ function TeamLayout() {
   const tabItems: { key: string; label: string; path: string }[] = [
     { key: "dashboard", label: "团队仪表盘", path: "/team" },
     { key: "jobs", label: "职位管理", path: "/team/jobs" },
+    { key: "addresses", label: "地址管理", path: "/team/addresses" },
     { key: "candidates", label: "候选人管理", path: "/team/candidates" },
     { key: "questions", label: "面试题库", path: "/team/questions" },
     {
@@ -178,7 +187,7 @@ function TeamLayout() {
               </svg>
             </div>
             <span className="text-lg font-bold text-neutral-800">
-              AI招聘平台
+              人才招聘平台
             </span>
           </div>
         </div>
@@ -425,6 +434,35 @@ function TeamLayout() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">
+                    工作地址
+                  </label>
+                  <select
+                    className="w-full rounded-lg border border-neutral-300 px-4 py-3"
+                    value={jobForm.workAddress}
+                    onChange={(e) =>
+                      setJobForm({ ...jobForm, workAddress: e.target.value })
+                    }
+                  >
+                    <option value="">请选择工作地址</option>
+                    {addresses.map((address) => {
+                      const label = address.detail
+                        ? `${address.name}（${address.detail}）`
+                        : address.name;
+                      return (
+                        <option key={address._id} value={label}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  {addresses.length === 0 && (
+                    <p className="mt-1 text-xs text-neutral-500">
+                      暂无地址，请先在「地址管理」中添加
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">
                     技能要求（用逗号分隔）
                   </label>
                   <input
@@ -466,149 +504,6 @@ function TeamLayout() {
                       })
                     }
                   />
-                </div>
-                <div className="border-t border-neutral-200 pt-4">
-                  <h4 className="text-md font-semibold text-neutral-800 mb-3">
-                    AI预面试设置
-                  </h4>
-                  <div className="space-y-3">
-                    <div className="flex items-center">
-                      <input
-                        type="checkbox"
-                        id="aiPreInterview"
-                        checked={jobForm.aiPreInterview}
-                        onChange={(e) =>
-                          setJobForm({
-                            ...jobForm,
-                            aiPreInterview: e.target.checked,
-                          })
-                        }
-                        className="h-4 w-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
-                      />
-                      <label
-                        htmlFor="aiPreInterview"
-                        className="ml-2 text-sm text-neutral-700"
-                      >
-                        启用AI预面试
-                      </label>
-                    </div>
-                    {jobForm.aiPreInterview && (
-                      <>
-                        <div>
-                          <label className="block text-sm font-medium text-neutral-700 mb-1">
-                            选择面试题库
-                          </label>
-                          <select
-                            className="w-full rounded-lg border border-neutral-300 px-4 py-3"
-                            value={jobForm.aiQuestionBankId}
-                            onChange={(e) =>
-                              setJobForm({
-                                ...jobForm,
-                                aiQuestionBankId: e.target.value,
-                              })
-                            }
-                          >
-                            <option value="">请选择题库</option>
-                            {questionBanks.map((bank) => (
-                              <option key={bank._id} value={bank._id}>
-                                {bank.title}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-neutral-700 mb-1">
-                            AI预面试最低通过分数
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            className="w-full rounded-lg border border-neutral-300 px-4 py-3"
-                            value={jobForm.aiPreInterviewScore}
-                            onChange={(e) =>
-                              setJobForm({
-                                ...jobForm,
-                                aiPreInterviewScore:
-                                  parseInt(e.target.value) || 60,
-                              })
-                            }
-                          />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className="border-t border-neutral-200 pt-4">
-                  <h4 className="text-md font-semibold text-neutral-800 mb-3">
-                    AI简历筛选设置
-                  </h4>
-                  <div className="space-y-3">
-                    <div className="flex items-center">
-                      <input
-                        type="checkbox"
-                        id="aiResumeFilter"
-                        checked={jobForm.aiResumeFilter}
-                        onChange={(e) =>
-                          setJobForm({
-                            ...jobForm,
-                            aiResumeFilter: e.target.checked,
-                          })
-                        }
-                        className="h-4 w-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
-                      />
-                      <label
-                        htmlFor="aiResumeFilter"
-                        className="ml-2 text-sm text-neutral-700"
-                      >
-                        启用AI简历筛选
-                      </label>
-                    </div>
-                    {jobForm.aiResumeFilter && (
-                      <>
-                        <div>
-                          <label className="block text-sm font-medium text-neutral-700 mb-1">
-                            AI简历筛选最低通过分数
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            className="w-full rounded-lg border border-neutral-300 px-4 py-3"
-                            value={jobForm.aiResumeFilterScore}
-                            onChange={(e) =>
-                              setJobForm({
-                                ...jobForm,
-                                aiResumeFilterScore:
-                                  parseInt(e.target.value) || 60,
-                              })
-                            }
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-neutral-700 mb-1">
-                            简历筛选关键词（用逗号分隔）
-                          </label>
-                          <input
-                            type="text"
-                            className="w-full rounded-lg border border-neutral-300 px-4 py-3"
-                            placeholder="例如：React,TypeScript,Node.js"
-                            value={aiResumeFilterSkillsInput}
-                            onChange={(e) => {
-                              setAiResumeFilterSkillsInput(e.target.value);
-                              setJobForm({
-                                ...jobForm,
-                                aiResumeFilterSkills: e.target.value
-                                  .split(",")
-                                  .map((s) => s.trim())
-                                  .filter(Boolean),
-                              });
-                            }}
-                          />
-                        </div>
-                      </>
-                    )}
-                  </div>
                 </div>
               </div>
             )}

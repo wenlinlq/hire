@@ -36,6 +36,7 @@ interface Position {
   quota: number;
   salary: string;
   interviewType: string;
+  workAddress?: string;
   requirements: {
     skills: string[];
     experience: string;
@@ -62,6 +63,7 @@ interface PositionCreate {
   quota: number;
   salary: string;
   interviewType: string;
+  workAddress?: string;
   requirements: {
     skills: string[];
     experience: string;
@@ -83,6 +85,7 @@ interface PositionUpdate {
   quota?: number;
   salary?: string;
   interviewType?: string;
+  workAddress?: string;
   requirements?: {
     skills?: string[];
     experience?: string;

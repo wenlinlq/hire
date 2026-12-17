@@ -1,14 +1,26 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { SiteFooter, SiteNav } from "../../components/site";
+import { SiteNav } from "../../components/site";
 import positionApi from "../../api/positionApi";
 import teamApi from "../../api/teamApi";
 import favoriteApi from "../../api/favoriteApi";
 import userApi from "../../api/userApi";
 import { deliveryApi } from "../../api/deliveryApi";
 
-const hotKeywords = ["学生会", "协会", "社团", "工作室", "项目班"];
 const gradeFilters = ["不限", "大一", "大二", "大三", "大四"];
+
+const DEFAULT_CATEGORY = "综合";
+const CATEGORY_STORAGE_KEY = "hall_categories";
+const SALARY_ALL = "不限薪资";
+// 每次加载的岗位数量（滚动触底再加载下一批）
+const PAGE_SIZE = 15;
+const SALARY_OPTIONS = [
+  SALARY_ALL,
+  "10K以下",
+  "10K-20K",
+  "20K-30K",
+  "30K以上",
+];
 
 interface Job {
   _id: string;
@@ -18,6 +30,7 @@ interface Job {
   quota: number;
   salary: string;
   interviewType: string;
+  workAddress?: string;
   aiPreInterview: boolean;
   requirements: {
     skills: string[];
@@ -34,8 +47,130 @@ interface Job {
   createdBy: string;
   teamId: string;
   teamName?: string;
+  teamLocation?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+// 从详细地址中提取「市·区」用于列表展示，无法解析时返回原地址
+function formatAddressShort(address?: string) {
+  let text = (address || "").trim();
+  if (!text) return "";
+
+  // 工作地址可能保存为“地址名称（详细地址）”，优先取括号内的详细地址
+  const bracket = text.match(/[（(]([^）)]+)[）)]/);
+  if (bracket) text = bracket[1].trim();
+
+  // 去掉省份 / 自治区 / 特别行政区前缀，便于匹配城市
+  const rest = text.replace(
+    /[\u4e00-\u9fa5]{2,8}(?:省|自治区|特别行政区)/,
+    "",
+  );
+  // 匹配城市：XX市 / 自治州 / 地区 / 盟
+  const cityMatch = rest.match(/([\u4e00-\u9fa5]{2,8}?(?:市|自治州|地区|盟))/);
+  const afterCity = cityMatch
+    ? rest.slice(rest.indexOf(cityMatch[1]) + cityMatch[1].length)
+    : rest;
+  // 匹配区县：XX区 / 县 / 旗
+  const districtMatch = afterCity.match(/([\u4e00-\u9fa5]{2,8}?(?:区|县|旗))/);
+
+  const parts = [cityMatch?.[1], districtMatch?.[1]].filter(Boolean);
+  if (parts.length > 0) {
+    return parts.join("·");
+  }
+  return text;
+}
+
+// 岗位分类模糊匹配：岗位名称或工作内容涉及该分类标签即视为同一类
+function matchesCategory(job: Job, category: string) {
+  if (category === DEFAULT_CATEGORY) return true;
+  const key = category.trim().toLowerCase();
+  if (!key) return true;
+
+  const targets = [
+    job.title,
+    job.department,
+    job.requirements.description,
+    job.requirements.skills.join(" "),
+    ...(job.responsibilities || []),
+  ]
+    .filter(Boolean)
+    .map((text) => text.toLowerCase());
+
+  // 1) 分类整体命中
+  if (targets.some((text) => text.includes(key))) return true;
+
+  // 2) 模糊命中：分类的任意两字片段出现在岗位名称或工作内容中即算同类
+  //    例如“前端开发”可匹配“前端工程师”，也可匹配描述中出现“开发”的岗位
+  if (key.length > 2) {
+    for (let i = 0; i + 2 <= key.length; i += 1) {
+      const fragment = key.slice(i, i + 2);
+      if (targets.some((text) => text.includes(fragment))) return true;
+    }
+  }
+
+  return false;
+}
+
+// 解析薪资文本中的数字，支持 15K-25K / 15000-25000 / 1.5万 等写法
+function parseSalaryValues(salary: string) {
+  const text = salary.toLowerCase().replace(/,/g, "");
+  const values: number[] = [];
+  const regex = /(\d+(?:\.\d+)?)\s*(k|千|w|万)?/g;
+  let matched = regex.exec(text);
+  while (matched) {
+    let value = Number(matched[1]);
+    const unit = matched[2];
+    if (unit === "k" || unit === "千") value *= 1000;
+    if (unit === "w" || unit === "万") value *= 10000;
+    values.push(value);
+    matched = regex.exec(text);
+  }
+  return values;
+}
+
+// 薪资筛选：岗位薪资区间与所选档位有交集即算命中
+function matchesSalary(salary: string, filter: string) {
+  if (filter === SALARY_ALL) return true;
+
+  const buckets: Record<string, [number, number]> = {
+    "10K以下": [0, 10000],
+    "10K-20K": [10000, 20000],
+    "20K-30K": [20000, 30000],
+    "30K以上": [30000, Number.POSITIVE_INFINITY],
+  };
+  const range = buckets[filter];
+  if (!range) return true;
+
+  const values = parseSalaryValues(salary);
+  if (values.length === 0) return false;
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  return min <= range[1] && max >= range[0];
+}
+
+// 全职 / 实习 / 应届 筛选
+function matchesWorkType(job: Job, filter: string) {
+  if (!filter) return true;
+  if (filter === "全职") {
+    return job.type === "full-time" || job.title.includes("全职");
+  }
+  if (filter === "实习") {
+    return job.type === "intern" || job.title.includes("实习");
+  }
+  if (filter === "应届") {
+    return [
+      job.title,
+      job.requirements.experience,
+      job.requirements.education,
+      job.requirements.description,
+      ...(job.responsibilities || []),
+    ]
+      .join("")
+      .includes("应届");
+  }
+  return true;
 }
 
 function FavoriteIcon({ filled }: { filled: boolean }) {
@@ -60,13 +195,35 @@ function Hall() {
   const [keyword, setKeyword] = useState("");
   const [jobType, setJobType] = useState("全部类型");
   const [grade, setGrade] = useState("全部年级");
-  const [sort, setSort] = useState("推荐排序");
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [favoriteJobs, setFavoriteJobs] = useState<Record<string, boolean>>({});
   const [deliveredJobs, setDeliveredJobs] = useState<Record<string, boolean>>(
     {},
   );
+  // 岗位分类：默认“综合”，自定义分类持久化到 localStorage
+  const [activeCategory, setActiveCategory] = useState(DEFAULT_CATEGORY);
+  const [customCategories, setCustomCategories] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(CATEGORY_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+  const [newCategory, setNewCategory] = useState("");
+  // 快捷筛选（最新/附近）与城市（手动输入）、薪资筛选
+  const [showLatest, setShowLatest] = useState(false);
+  const [showNearby, setShowNearby] = useState(false);
+  const [cityKeyword, setCityKeyword] = useState("");
+  const [salaryFilter, setSalaryFilter] = useState(SALARY_ALL);
+  // 全职 / 实习 / 应届筛选（空字符串表示不限）
+  const [workType, setWorkType] = useState("");
+  // 已加载的岗位数量（滚动触底时递增）
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   // 加载职位数据和收藏状态
   useEffect(() => {
@@ -81,12 +238,15 @@ function Hall() {
         const teams = await teamApi.getTeams();
         console.log("获取团队数据成功:", teams);
 
-        // 为每个职位添加团队名称
-        const jobsWithTeamName = response.map((job) => ({
-          ...job,
-          teamName:
-            teams.find((team) => team._id === job.teamId)?.name || "未知团队",
-        }));
+        // 为每个职位补充团队名称和工作地点
+        const jobsWithTeamName = response.map((job) => {
+          const team = teams.find((item) => item._id === job.teamId);
+          return {
+            ...job,
+            teamName: team?.name || "未知团队",
+            teamLocation: team?.contact?.location || "",
+          };
+        });
 
         setJobs(jobsWithTeamName);
 
@@ -136,28 +296,126 @@ function Hall() {
     fetchJobs();
   }, []);
 
-  const filteredJobs = jobs.filter((job) => {
-    const keywordMatched =
-      keyword.trim() === "" ||
-      `${job.title}${job.department}${job.requirements.skills.join("")}${job.requirements.description}`.includes(
-        keyword.trim(),
+  // 分类标签 = 自定义分类 + 职位中出现的部门，去重
+  const categories = Array.from(
+    new Set([
+      ...customCategories,
+      ...jobs
+        .map((job) => job.department?.trim())
+        .filter((department): department is string => Boolean(department)),
+    ]),
+  );
+
+  const handleAddCategory = () => {
+    const name = newCategory.trim();
+    if (!name) return;
+    if (name !== DEFAULT_CATEGORY && !customCategories.includes(name)) {
+      const next = [...customCategories, name];
+      setCustomCategories(next);
+      localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(next));
+    }
+    setActiveCategory(name);
+    setNewCategory("");
+    setIsAddingCategory(false);
+  };
+
+  const filteredJobs = jobs
+    .filter((job) => {
+      const keywordMatched =
+        keyword.trim() === "" ||
+        `${job.title}${job.department}${job.requirements.skills.join("")}${job.requirements.description}`.includes(
+          keyword.trim(),
+        );
+      const statusMatched = job.status === "open";
+      const categoryMatched = matchesCategory(job, activeCategory);
+      const cityText = cityKeyword.trim();
+      // 城市筛选优先匹配岗位的工作地址，未设置时回退到团队所在地
+      const jobAddress = job.workAddress || job.teamLocation || "";
+      const cityMatched = cityText === "" || jobAddress.includes(cityText);
+      const salaryMatched = matchesSalary(job.salary, salaryFilter);
+      const workTypeMatched = matchesWorkType(job, workType);
+      // “附近”只展示有明确工作地点的岗位，配合城市输入可精确到城市
+      const nearbyMatched = !showNearby || Boolean(jobAddress);
+      return (
+        keywordMatched &&
+        statusMatched &&
+        categoryMatched &&
+        cityMatched &&
+        salaryMatched &&
+        workTypeMatched &&
+        nearbyMatched
       );
-    const statusMatched = job.status === "open";
-    return keywordMatched && statusMatched;
-  });
+    })
+    // “最新”按发布时间倒序，未开启时保持原有顺序
+    .sort((a, b) => {
+      if (!showLatest) return 0;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+  // 筛选条件变化时重置为第一页
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [
+    keyword,
+    activeCategory,
+    cityKeyword,
+    salaryFilter,
+    workType,
+    showLatest,
+    showNearby,
+  ]);
+
+  const visibleJobs = filteredJobs.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredJobs.length;
+
+  // 触底自动加载下一批
+  useEffect(() => {
+    if (!hasMore) return;
+    const target = loadMoreRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setVisibleCount((current) => current + PAGE_SIZE);
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(target);
+
+    return () => observer.disconnect();
+  }, [hasMore, visibleCount]);
 
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-700">
       <SiteNav current="hall" />
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-8 rounded-2xl bg-white p-6 shadow-sm">
-          <div className="flex flex-col gap-4 md:flex-row">
-            <div className="flex-1">
-              <label className="mb-2 block text-sm font-medium text-neutral-600">
-                关键词
-              </label>
-              <div className="relative">
+      <div className="border-y border-neutral-200 bg-neutral-100">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-2">
+              {["全职", "实习", "应届"].map((item) => {
+                const isActive = workType === item;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setWorkType(isActive ? "" : item)}
+                    className={`rounded-full border px-4 py-2 text-sm transition-colors ${
+                      isActive
+                        ? "border-primary-500 bg-primary-500 text-white"
+                        : "border-neutral-300 bg-white text-neutral-600 hover:border-primary-400 hover:text-primary-600"
+                    }`}
+                  >
+                    {item}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 md:ml-auto">
+              <div className="relative w-full md:w-72">
                 <input
                   type="text"
                   value={keyword}
@@ -180,92 +438,144 @@ function Hall() {
                   />
                 </svg>
               </div>
-            </div>
 
-            <div className="flex items-end md:w-32">
               <button
                 type="button"
-                className="w-full rounded-lg bg-primary-500 px-6 py-3 font-semibold text-white transition-colors hover:bg-primary-600"
+                className="whitespace-nowrap rounded-lg bg-primary-500 px-6 py-3 font-semibold text-white transition-colors hover:bg-primary-600"
               >
                 搜索
               </button>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="text-sm text-neutral-500">热门搜索：</span>
-            {hotKeywords.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className="rounded-full bg-primary-50 px-3 py-1 text-sm text-primary-600 transition-colors hover:bg-primary-100"
-                onClick={() => setKeyword(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        </div>
+          <div className="my-5 h-px w-full bg-neutral-200" />
 
-        <div className="mb-6 rounded-2xl bg-white p-4 shadow-sm">
-          <div className="flex flex-wrap items-center gap-6">
-            {[["年级要求：", grade, setGrade, gradeFilters]].map(
-              ([label, value, setter, options]) => (
-                <div
-                  key={label as string}
-                  className="flex flex-wrap items-center gap-2"
+          {/* 岗位分类标签 */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              <span className="text-sm text-neutral-500">岗位分类：</span>
+              {[DEFAULT_CATEGORY, ...categories].map((category) => {
+                const isActive = activeCategory === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setActiveCategory(category)}
+                    className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-primary-500 text-white"
+                        : "bg-white text-neutral-600 hover:bg-primary-50 hover:text-primary-600"
+                    }`}
+                  >
+                    {category}
+                  </button>
+                );
+              })}
+            </div>
+
+            {isAddingCategory ? (
+              <div className="flex items-center gap-2">
+                <input
+                  autoFocus
+                  value={newCategory}
+                  onChange={(event) => setNewCategory(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      handleAddCategory();
+                    }
+                    if (event.key === "Escape") {
+                      setIsAddingCategory(false);
+                      setNewCategory("");
+                    }
+                  }}
+                  placeholder="输入分类名称"
+                  className="w-32 rounded-full border border-primary-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddCategory}
+                  className="rounded-full bg-primary-500 px-3 py-1.5 text-sm text-white transition-colors hover:bg-primary-600"
                 >
-                  <span className="text-sm font-medium text-neutral-600">
-                    {label as string}
-                  </span>
-                  {(options as string[]).map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      className={`rounded-full px-3 py-1 text-sm transition-colors ${
-                        value === item
-                          ? "bg-primary-500 text-white"
-                          : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-                      }`}
-                      onClick={() => (setter as (value: string) => void)(item)}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </div>
-              ),
+                  确定
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddingCategory(false);
+                    setNewCategory("");
+                  }}
+                  className="text-sm text-neutral-500 transition-colors hover:text-neutral-700"
+                >
+                  取消
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsAddingCategory(true)}
+                className="rounded-full border border-dashed border-neutral-300 px-4 py-2 text-sm text-neutral-500 transition-colors hover:border-primary-400 hover:text-primary-600"
+              >
+                + 新增分类
+              </button>
             )}
           </div>
-        </div>
 
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-neutral-800">职位列表</h1>
-            <p className="mt-1 text-sm text-neutral-500">
-              共找到{" "}
-              <span className="font-semibold text-primary-600">
-                {filteredJobs.length.toLocaleString()}
-              </span>{" "}
-              个职位
-            </p>
+          <div className="my-5 h-px w-full bg-neutral-200" />
+
+          {/* 快捷筛选：最新、附近；右侧为城市输入和薪资选择 */}
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowLatest((current) => !current)}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                  showLatest
+                    ? "bg-primary-500 text-white"
+                    : "bg-white text-neutral-600 hover:bg-primary-50 hover:text-primary-600"
+                }`}
+              >
+                最新
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowNearby((current) => !current)}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                  showNearby
+                    ? "bg-primary-500 text-white"
+                    : "bg-white text-neutral-600 hover:bg-primary-50 hover:text-primary-600"
+                }`}
+              >
+                附近
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={cityKeyword}
+                onChange={(event) => setCityKeyword(event.target.value)}
+                placeholder="输入城市"
+                aria-label="输入城市"
+                className="w-32 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
+              />
+              <select
+                value={salaryFilter}
+                onChange={(event) => setSalaryFilter(event.target.value)}
+                aria-label="选择薪资"
+                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
+              >
+                {SALARY_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-neutral-600">排序：</span>
-            <select
-              value={sort}
-              onChange={(event) => setSort(event.target.value)}
-              className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
-            >
-              {["推荐排序", "最新发布", "薪资从高到低", "薪资从低到高"].map(
-                (item) => (
-                  <option key={item}>{item}</option>
-                ),
-              )}
-            </select>
-          </div>
         </div>
+      </div>
 
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="space-y-4">
           {loading ? (
             <div className="flex items-center justify-center py-12">
@@ -276,7 +586,7 @@ function Hall() {
               <p className="text-neutral-500">暂无职位</p>
             </div>
           ) : (
-            filteredJobs.map((job) => (
+            visibleJobs.map((job) => (
               <Link
                 key={job._id}
                 to={`/hall/${job._id}`}
@@ -344,9 +654,15 @@ function Hall() {
                             ? "线上面试"
                             : "线下面试"}
                         </div>
-                        <div className="mt-1 text-xs text-neutral-400">
-                          招聘 {job.quota} 人
-                        </div>
+                        {formatAddressShort(
+                          job.workAddress || job.teamLocation,
+                        ) && (
+                          <div className="mt-1 text-xs text-neutral-500">
+                            {formatAddressShort(
+                              job.workAddress || job.teamLocation,
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -479,8 +795,16 @@ function Hall() {
                                   job.aiPreInterview || false;
 
                                 // 确保jobId是字符串格式
-                                const jobId = typeof job._id === 'object' ? job._id.toString() : job._id;
-                                console.log("投递职位ID:", jobId, "类型:", typeof jobId);
+                                const jobId =
+                                  typeof job._id === "object"
+                                    ? job._id.toString()
+                                    : job._id;
+                                console.log(
+                                  "投递职位ID:",
+                                  jobId,
+                                  "类型:",
+                                  typeof jobId,
+                                );
 
                                 const response =
                                   await deliveryApi.createDelivery({
@@ -524,26 +848,20 @@ function Hall() {
               </Link>
             ))
           )}
-        </div>
 
-        <div className="mt-8 flex items-center justify-center gap-2">
-          {["上一页", "1", "2", "3", "下一页"].map((item, index) => (
-            <button
-              key={item}
-              type="button"
-              className={`rounded-lg border px-3 py-2 text-sm ${
-                index === 1
-                  ? "border-primary-500 bg-primary-500 text-white"
-                  : "border-neutral-300 text-neutral-700 hover:bg-neutral-50"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
+          {hasMore ? (
+            <div ref={loadMoreRef} className="flex items-center justify-center py-6">
+              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-500"></div>
+            </div>
+          ) : (
+            filteredJobs.length > PAGE_SIZE && (
+              <div className="py-6 text-center text-sm text-neutral-400">
+                没有更多职位了
+              </div>
+            )
+          )}
         </div>
       </div>
-
-      <SiteFooter />
     </div>
   );
 }

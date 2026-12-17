@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第5章 详细设计</title>
+<script src="https://cdn.bootcdn.net/ajax/libs/mermaid/10.9.0/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'base', themeVariables: { primaryColor: '#dbeafe', primaryTextColor: '#1e3a8a', primaryBorderColor: '#3b82f6', lineColor: '#3b82f6', fontFamily: '"Source Han Sans CN", "SimSun", serif' } });
+</script>
+<style>
+  body { font-family: "Source Han Sans CN", "SimSun", "宋体", serif; max-width: 820px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #1f2937; }
+  h1 { text-align: center; font-size: 26px; margin-bottom: 32px; border-bottom: 3px double #1f2937; padding-bottom: 16px; }
+  h2 { font-size: 20px; color: #111827; margin-top: 40px; margin-bottom: 16px; border-left: 4px solid #3b82f6; padding-left: 12px; }
+  h3 { font-size: 17px; color: #374151; margin-top: 24px; margin-bottom: 10px; }
+  p { text-indent: 2em; margin: 10px 0; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 13px; }
+  th, td { border: 1px solid #9ca3af; padding: 8px 12px; text-align: left; }
+  th { background: #f3f4f6; font-weight: 600; }
+  pre.mermaid { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 14px; margin: 14px 0; overflow-x: auto; font-size: 13px; }
+  code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 12.5px; }
+  figure { text-align: center; margin: 18px 0; }
+  figcaption { font-size: 13px; color: #4b5563; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<h1>5 详细设计</h1>
+
+<p>本章在前述需求分析与概要设计的基础上，对招聘管理系统各功能模块的详细实现进行阐述。系统采用 React 18 + TypeScript 前端与 Express + MongoDB 后端的前后端分离架构，所有功能围绕求职者、企业招聘者、超级管理员三种角色展开。以下按功能模块依次说明。</p>
+
+<!-- ============ 5.1 用户模块设计与实现 ============ -->
+<h2>5.1 用户模块设计与实现</h2>
+
+<h3>5.1.1 用户注册</h3>
+<p>注册接口为 <code>POST /api/users/register</code>，位于 <code>server/routes/api/users.js</code>，为公开路由无需 token。前端提交 username、email、password、role、team 等字段后，后端 <code>userController.register</code> 执行以下校验流程：先调用 <code>UserModel.findUserByUsername(username)</code> 检查用户名是否已存在，再检查邮箱唯一性（users 集合的 username 和 email 均建有 unique 唯一索引，数据库层面保证不重复）；校验通过后调用 <code>bcrypt.hash(password, 10)</code> 对明文密码进行 10 轮盐值加密，最后将加密后的密码和用户信息写入 users 集合。users 集合文档核心字段见表 5-1。</p>
+
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th><th>约束/索引</th></tr>
+<tr><td>username</td><td>String</td><td>登录用户名</td><td>unique 唯一索引</td></tr>
+<tr><td>password</td><td>String</td><td>bcrypt 加密后的密码</td><td>10 轮盐值</td></tr>
+<tr><td>email</td><td>String</td><td>邮箱地址</td><td>unique 唯一索引</td></tr>
+<tr><td>role</td><td>String</td><td>student / hr / admin</td><td>普通索引</td></tr>
+<tr><td>team</td><td>ObjectId</td><td>所属团队（hr 必填）</td><td>关联 teams 集合</td></tr>
+<tr><td>status</td><td>String</td><td>active / inactive / banned</td><td>默认 active</td></tr>
+<tr><td>lastLogin</td><td>Date</td><td>最后登录时间</td><td>登录时自动更新</td></tr>
+<tr><td>createdAt / updatedAt</td><td>Date</td><td>时间戳</td><td>自动维护</td></tr>
+</table>
+<figure><figcaption>表 5-1 users 集合核心字段</figcaption></figure>
+
+<h3>5.1.2 用户登录</h3>
+<p>登录接口为 <code>POST /api/users/login</code>，为公开路由。后端 <code>userController.login</code> 依次执行：<code>UserModel.findUserByUsername</code> 查找用户 → 判断账号 status 是否为 active → <code>bcrypt.compare(req.body.password, user.password)</code> 校验密码 → 调用 <code>UserModel.updateLastLogin(userId)</code> 刷新 lastLogin → 通过 <code>authMiddleware.js</code> 中的 <code>generateToken()</code> 签发 JWT。JWT payload 包含 { id, username, role }，有效期 24 小时。前端收到 token 后存入 localStorage，后续所有受保护请求在 Header 中携带 <code>Authorization: Bearer &lt;token&gt;</code>。</p>
+
+<pre class="mermaid">
+flowchart TD
+    A[求职者或招聘者或管理员] -->|"POST api/users/login"| B[userController.login]
+    B --> C["UserModel.findUserByUsername"]
+    C --> D{用户存在且状态 active}
+    D -->|否| E["返回 401 错误"]
+    D -->|是| F["bcrypt.compare 校验密码"]
+    F --> G{密码正确}
+    G -->|否| H["返回 401 密码错误"]
+    G -->|是| I["generateToken 签发 JWT 24h"]
+    I --> J["UserModel.updateLastLogin 刷新时间"]
+    J --> K["返回 token + 用户信息"]
+</pre>
+<figure><figcaption>图 5-1 用户登录认证流程图</figcaption></figure>
+
+<h3>5.1.3 用户注销</h3>
+<p>系统采用 JWT 无状态认证，后端不维护 token 黑名单，用户注销逻辑完全在前端实现：点击退出按钮后清除 localStorage 中存储的 token、role、currentUser 三个键值对，然后使用 React Router 的 <code>navigate('/login')</code> 重定向到登录页，同时刷新页面以清除所有 Context 状态。</p>
+
+<h3>5.1.4 修改用户信息</h3>
+<p>修改用户信息接口为 <code>PUT /api/users/:id</code>，需经过 <code>verifyToken</code> 中间件。后端 <code>userController.updateUser</code> 调用 <code>UserModel.updateUserById(id, updateData)</code> 将非敏感字段（如 email、phone、avatar、intro、grade）更新写入 users 集合，同时自动刷新 updatedAt 时间戳。password 字段的更新走独立接口，避免误操作。</p>
+
+<h3>5.1.5 修改密码</h3>
+<p>修改密码接口为 <code>PUT /api/users/:id/password</code>，需经过 verifyToken。后端 <code>userController.changePassword</code> 先通过 id 查出原用户记录，调用 <code>bcrypt.compare(oldPassword, user.password)</code> 验证旧密码，通过后对新密码执行 <code>bcrypt.hash(newPassword, 10)</code> 加密并更新 users 集合的 password 字段。若旧密码校验失败则返回 401。</p>
+
+<h3>5.1.6 权限控制实现</h3>
+<p>系统采用"前端路由守卫 + 后端中间件鉴权"的双重权限控制机制。后端所有受保护路由均挂载 <code>verifyToken</code> 中间件，从请求头 Authorization 中提取 Bearer token，使用 <code>jwt.verify(token, secret)</code> 校验签名和有效期，解析出 payload 中的 id 和 role 后挂载到 <code>req.user</code> 供后续 Controller 使用。</p>
+
+<p>前端在 <code>client/src/components/ProtectedRoute.tsx</code> 中实现路由守卫：使用 <code>userApi.isLoggedIn()</code> 判断登录状态（实际检查 localStorage 中 token 是否存在且未过期），未登录则 <code>Navigate /login</code>；登录后根据当前路由前缀和 role 字段进行三级角色鉴权——求职者（student）被禁止访问以 <code>/admin</code> 和 <code>/team</code> 开头的路径，企业招聘者（hr）被禁止访问以 <code>/admin</code> 开头的路径，超级管理员（admin）拥有全部权限。鉴权失败时弹出 alert 并 navigate 回首页。</p>
+
+<pre class="mermaid">
+flowchart TD
+    Start[用户发起路由跳转] --> CheckLogin{token 存在且有效}
+    CheckLogin -->|否| GotoLogin[Navigate 到 /login]
+    CheckLogin -->|是| GetRole[读取 currentUser.role]
+    GetRole --> IsAdminPath{路径以 /admin 开头}
+    IsAdminPath -->|是| RoleOk1{role 等于 admin}
+    IsAdminPath -->|否| IsTeamPath{路径以 /team 开头}
+    RoleOk1 -->|否| Deny[alert 无权限]
+    RoleOk1 -->|是| Render[渲染 Outlet 子路由]
+    IsTeamPath -->|是| RoleOk2{role 是 hr 或 admin}
+    IsTeamPath -->|否| Render
+    RoleOk2 -->|否| Deny
+    RoleOk2 -->|是| Render
+</pre>
+<figure><figcaption>图 5-2 前端路由守卫与三级角色鉴权流程图</figcaption></figure>
+
+<!-- ============ 5.2 岗位模块设计与实现 ============ -->
+<h2>5.2 岗位模块设计与实现</h2>
+
+<p>岗位相关数据存储在 positions 集合，文档字段定义来自 <code>server/models/positionModel.js</code>，集合初始化时创建了 teamId、status、deadline 三个普通索引以及 title 全文索引（支持 MongoDB <code>$text</code> 全文搜索）。核心字段包括 title、type、department、quota、salary、interviewType、requirements（嵌套对象）、responsibilities、benefits、status（open / closed）、viewCount、applyCount 等。</p>
+
+<h3>5.2.1 岗位发布</h3>
+<p>岗位发布接口为 <code>POST /api/positions</code>，需经过 verifyToken 鉴权且仅允许 hr 角色调用。前端表单提交岗位信息后，后端 <code>positionController.createPosition</code> 从 <code>req.user</code> 中提取 userId 和 teamId，调用 <code>PositionModel.createPosition(data)</code> 将岗位文档写入 positions 集合，其中 createdBy 字段自动设置为当前 hr 用户 ID，status 默认 open，viewCount 和 applyCount 初始化为 0。</p>
+
+<h3>5.2.2 岗位编辑</h3>
+<p>岗位编辑接口为 <code>PUT /api/positions/:id</code>。后端校验请求用户为该岗位的创建者（createdBy 等于 req.user.id）后，调用 <code>PositionModel.updatePositionById(id, updateData)</code> 更新字段并刷新 updatedAt。</p>
+
+<h3>5.2.3 岗位删除</h3>
+<p>岗位删除接口为 <code>DELETE /api/positions/:id</code>。同样需校验创建者身份，校验通过后执行 <code>PositionModel.deletePositionById(id)</code> 删除集合文档。删除前可选检查是否存在关联的投递记录，若存在则拒绝删除或级联处理。</p>
+
+<h3>5.2.4 岗位搜索</h3>
+<p>岗位搜索接口为 <code>GET /api/positions/search?keyword=xx</code>，底层使用 MongoDB <code>$text</code> 全文索引对 title 字段进行搜索，由 <code>PositionModel.searchPositions(keyword)</code> 实现。全文索引在集合初始化时通过 <code>createIndex({ title: "text" })</code> 创建。</p>
+
+<h3>5.2.5 岗位筛选</h3>
+<p>岗位筛选接口为 <code>GET /api/positions/status/open</code> 以及按类型、部门、薪资范围等条件的复合筛选接口。后端通过 <code>PositionModel.getPositions({ status: "open" })</code> 查询，利用 status 字段上的普通索引加速定位。求职者在大厅页面通过下拉菜单触发筛选，筛选参数以 query string 形式传递。</p>
+
+<h3>5.2.6 岗位详情查看</h3>
+<p>岗位详情接口为 <code>GET /api/positions/:id</code>。求职者点击岗位卡片进入详情页时，前端调用 <code>PositionModel.incrementViewCount(id)</code>，使用 MongoDB 原子操作 <code>$inc: { viewCount: 1 }</code> 递增浏览次数，避免并发写入冲突。详情页展示岗位全部字段，包括嵌套的 requirements 对象（skills、experience、education、description）。</p>
+
+<pre class="mermaid">
+flowchart LR
+    subgraph HR侧["企业招聘者"]
+        direction TB
+        HR1[填写岗位表单] --> HR2["POST api/positions"]
+        HR2 --> HR3["verifyToken 中间件"]
+        HR3 --> HR4["positionController.createPosition"]
+        HR4 --> HR5["写入 positions 集合"]
+    end
+
+    subgraph Seeker侧["求职者"]
+        direction TB
+        S1["大厅页面 hall"] --> S2["GET api/positions 全部岗位"]
+        S1 --> S3["GET api/positions/search 全文搜索"]
+        S1 --> S4["GET api/positions/status/open 状态筛选"]
+        S2 --> S5["Hall 组件渲染列表"]
+        S3 --> S5
+        S4 --> S5
+    end
+
+    HR5 -.-> DB[(positions 集合)]
+    DB -.-> S2
+    DB -.-> S3
+    DB -.-> S4
+</pre>
+<figure><figcaption>图 5-3 岗位发布与检索流程</figcaption></figure>
+
+<!-- ============ 5.3 简历投递模块设计与实现 ============ -->
+<h2>5.3 简历投递模块设计与实现</h2>
+
+<p>简历数据存储在 resumes 集合，投递数据存储在 deliveries 集合。resumes 集合字段来自 <code>server/models/resumeModel.js</code>（studentId、fileUrl、fileType、content、parsedData、isActive、createdAt、updatedAt），索引为 studentId 和 isActive 两个普通索引。deliveries 集合字段来自 <code>server/models/deliveryModel.js</code>（userId、jobId、resumeId、status、createdAt、updatedAt），索引为 userId+jobId 复合索引（idx_user_job）和 status 普通索引（idx_status）。</p>
+
+<h3>5.3.1 简历上传</h3>
+<p>简历上传接口为 <code>POST /api/resumes/upload</code>，位于 <code>server/routes/api/resumes.js</code>。该路由同时挂载了 verifyToken 中间件和 <code>multer({ storage }).single("resume")</code> 文件上传中间件。multer 的 diskStorage 配置将文件存储到 <code>uploads/</code> 目录，文件名使用 iconv-lite 处理中文编码。上传成功后，<code>resumeController.uploadResume</code> 调用 <code>ResumeModel.createResume()</code> 将文件 URL、文件类型、关联的 studentId 写入 resumes 集合，新建简历默认 isActive 为 true，同时将该学生其他简历的 isActive 置为 false（一个学生同一时刻只有一份当前简历）。</p>
+
+<pre class="mermaid">
+flowchart TD
+    A[求职者选择简历文件] -->|"POST api/resumes/upload<br/>multipart/form-data"| B[verifyToken 鉴权]
+    B --> C[multer diskStorage 处理上传]
+    C --> D["uploads 目录存储文件<br/>iconv-lite 处理中文文件名"]
+    D --> E["ResumeModel.createResume"]
+    E --> F[写入 resumes 集合<br/>isActive=true]
+    F --> G[updateMany 其他简历 isActive 置 false]
+    G --> H[返回新简历记录]
+</pre>
+<figure><figcaption>图 5-4 简历上传流程图</figcaption></figure>
+
+<h3>5.3.2 简历管理</h3>
+<p>简历管理提供四个核心接口：<code>GET /api/resumes</code> 获取当前学生的所有简历列表（按 createdAt 倒序）；<code>GET /api/resumes/current</code> 获取当前激活的简历；<code>PUT /api/resumes/:resumeId/current</code> 切换当前简历（底层调用 <code>ResumeModel.setCurrentResume()</code>，先将全部简历 isActive 置 false，再将指定简历 isActive 置 true）；<code>DELETE /api/resumes/:resumeId</code> 删除简历（若删除的是当前简历，自动将最新简历提升为当前简历）。</p>
+
+<h3>5.3.3 发起投递</h3>
+<p>发起投递接口为 <code>POST /api/deliveries</code>。求职者在岗位详情页点击"立即投递"时，前端先调用 <code>GET /api/resumes/current</code> 获取当前激活简历，连同 jobId 一起提交。后端 <code>deliveryController.createDelivery</code> 调用 <code>DeliveryModel.createDelivery({ userId, jobId, resumeId })</code> 写入 deliveries 集合，status 初始化为 pending。同时调用 <code>PositionModel.incrementApplyCount(jobId)</code> 原子递增岗位投递计数。</p>
+
+<h3>5.3.4 投递状态查看</h3>
+<p>投递状态查看接口为 <code>GET /api/deliveries/user/:userId</code>，按 userId 查询该求职者的全部投递记录。投递 status 字段的合法取值包括 pending（待筛选）、interviewing（面试中）、passed（已通过）、rejected（已拒绝），状态流转由企业招聘者在候选人管理模块推进。状态流转图如图 5-5 所示。</p>
+
+<pre class="mermaid">
+stateDiagram-v2
+    direction LR
+    [*] --> 待筛选: 求职者提交投递
+    待筛选 --> 面试中: HR 筛选通过并发起面试
+    待筛选 --> 已拒绝: HR 筛选淘汰
+    面试中 --> 已通过: 面试完成且评分合格
+    面试中 --> 已拒绝: 面试淘汰或候选人拒绝
+    已通过 --> [*]
+    已拒绝 --> [*]
+</pre>
+<figure><figcaption>图 5-5 投递状态流转图</figcaption></figure>
+
+<!-- ============ 5.4 候选人管理模块设计与实现 ============ -->
+<h2>5.4 候选人管理模块设计与实现</h2>
+
+<h3>5.4.1 候选人列表</h3>
+<p>企业招聘者登录后进入 <code>/team/candidates</code> 路径。页面数据由前端组件 <code>client/src/page/team/TeamCandidates.tsx</code> 聚合：先调用 <code>GET /api/positions/team/:teamId</code> 获取本团队的全部岗位，再对每个岗位调用 <code>GET /api/deliveries/job/:jobId</code> 获取投递记录。deliveries 集合的复合索引 idx_user_job 加速按 jobId 查询。页面支持按状态（pending / interviewing / passed / rejected）筛选候选人列表。</p>
+
+<h3>5.4.2 简历筛选通过</h3>
+<p>企业招聘者在候选人列表中点击"筛选通过"按钮，前端调用 <code>PUT /api/deliveries/:deliveryId/status</code>，传入 <code>{ status: "interviewing" }</code>。后端通过 <code>DeliveryModel.updateDeliveryStatus()</code> 将投递状态从 pending 推进到 interviewing，同时可选触发面试邀约的前置准备。</p>
+
+<h3>5.4.3 简历筛选拒绝</h3>
+<p>企业招聘者点击"筛选拒绝"按钮，同样调用 <code>PUT /api/deliveries/:deliveryId/status</code>，传入 <code>{ status: "rejected" }</code>。后端更新 deliveries 集合的 status 字段为 rejected，该投递记录终止流转。</p>
+
+<pre class="mermaid">
+flowchart TD
+    A[HR 登录] --> B["候选人页面 /team/candidates"]
+    B --> C["GET api/positions/team/:teamId"]
+    C --> D["GET api/deliveries 按 jobId 聚合"]
+    D --> E[TeamCandidates 列表渲染]
+    E --> F{HR 操作}
+    F -->|筛选通过| G["PUT deliveries/:id/status<br/>status=interviewing"]
+    F -->|筛选拒绝| H["PUT deliveries/:id/status<br/>status=rejected"]
+    G --> I[进入面试邀约环节]
+    H --> J[投递记录终止]
+</pre>
+<figure><figcaption>图 5-6 候选人筛选操作流程图</figcaption></figure>
+
+<!-- ============ 5.5 面试邀约模块设计与实现 ============ -->
+<h2>5.5 面试邀约模块设计与实现</h2>
+
+<p>面试邀约数据存储在 interview_invitations 集合，字段来自 <code>server/models/interviewInvitationModel.js</code>：deliveryId（关联投递）、userId（求职者 ID）、interviewerId（面试官 hr）、round（第几轮，默认 1）、type（online / offline）、scheduledTime、meetingUrl、location、status（pending / confirmed / rejected / completed）、result（pending / passed / failed）、evaluation、userFeedback。集合创建 userId+status 复合索引（idx_user_status）和 deliveryId 普通索引（idx_delivery）。</p>
+
+<h3>5.5.1 发起面试邀约</h3>
+<p>发起面试邀约接口为 <code>POST /api/interview-invitations</code>，仅 hr 角色可调用。前端表单填写面试时间、方式（线上/线下）、会议链接或地点后提交，后端 <code>interviewInvitationController.createInvitation</code> 从 req.user 中提取 interviewerId，调用 <code>InterviewInvitationModel.createInvitation()</code> 将邀约文档写入集合，status 初始为 pending，round 默认为 1。同时向求职者的 notifications 集合写入一条 type 为 interview_invitation 的通知。</p>
+
+<h3>5.5.2 用户确认面试</h3>
+<p>求职者收到通知后进入 <code>/notifications</code> 或直接在面试邀约列表中操作。确认接口为 <code>PUT /api/interview-invitations/:invitationId/confirm</code>，传入 <code>{ userFeedback: "confirmed" }</code>。后端更新 status 为 confirmed、userFeedback 为 confirmed。</p>
+
+<h3>5.5.3 用户拒绝面试</h3>
+<p>拒绝接口同 <code>PUT /api/interview-invitations/:invitationId/confirm</code>，传入 <code>{ userFeedback: "rejected" }</code>。后端更新 status 为 rejected、userFeedback 为 rejected，同时关联的 delivery 记录状态更新为 rejected。</p>
+
+<pre class="mermaid">
+stateDiagram-v2
+    direction TB
+    [*] --> 待响应: HR 发起面试邀请
+    待响应 --> 已确认: 求职者点击确认
+    待响应 --> 已拒绝: 求职者点击拒绝
+    已确认 --> 已完成: HR 登记结果
+    已完成 --> [*]
+    已拒绝 --> [*]
+</pre>
+<figure><figcaption>图 5-7 面试邀约状态流转图</figcaption></figure>
+
+<!-- ============ 5.6 收藏关注模块设计与实现 ============ -->
+<h2>5.6 收藏关注模块设计与实现</h2>
+
+<p>收藏数据存储在 favorites 集合，字段来自 <code>server/models/favoriteModel.js</code>：userId、positionId、createdAt。集合创建 userId+positionId 复合唯一索引，从数据库层面阻止同一用户对同一岗位的重复收藏。</p>
+
+<h3>5.6.1 增加岗位收藏</h3>
+<p>增加收藏接口为 <code>POST /api/favorites</code>，body 传入 userId 和 positionId。后端 <code>favoriteController.addFavorite</code> 调用 <code>FavoriteModel.addFavorite(userId, positionId)</code> 写入 favorites 集合。若复合唯一索引冲突（已收藏）则返回提示。前端在 <code>/hall</code> 大厅页面的岗位卡片上通过心形图标触发收藏操作，同时维护 <code>favoriteJobs</code> 状态字典更新 UI 反馈。</p>
+
+<h3>5.6.2 取消岗位收藏</h3>
+<p>取消收藏接口为 <code>DELETE /api/favorites</code>，body 传入 userId 和 positionId。后端调用 <code>FavoriteModel.removeFavorite()</code> 执行 deleteOne 删除。前端心形图标变回空心、按钮文字由"已收藏"变为"收藏"。</p>
+
+<h3>5.6.3 查看收藏列表</h3>
+<p>查看收藏列表接口为 <code>GET /api/favorites</code>，需 verifyToken。后端 <code>FavoriteModel.getUserFavoriteDetails(userId)</code> 先查出 favorites 集合中该用户的全部 positionId，再做 favorites 集合与 positions 集合的关联查询，返回完整的岗位详情列表。前端收藏列表页位于 <code>/profile/favorites</code>。</p>
+
+<pre class="mermaid">
+flowchart TD
+    A[求职者点击心形图标] --> B{favoriteJobs 当前状态}
+    B -->|未收藏| C["POST api/favorites"]
+    C --> D["Favorites 集合<br/>复合唯一索引拦截重复"]
+    D --> E[前端 favoriteJobs[jobId] = true]
+    E --> F[图标变实心 按钮变为 已收藏]
+    B -->|已收藏| G["DELETE api/favorites"]
+    G --> H[deleteOne 删除收藏记录]
+    H --> I[前端 favoriteJobs[jobId] = false]
+    I --> J[图标变空心 按钮变为 收藏]
+</pre>
+<figure><figcaption>图 5-8 收藏与取消收藏交互流程图</figcaption></figure>
+
+<!-- ============ 5.7 通知中心模块设计与实现 ============ -->
+<h2>5.7 通知中心模块设计与实现</h2>
+
+<p>通知数据存储在 notifications 集合，字段来自 <code>server/models/notificationModel.js</code>：userId、type、title、content、relatedId、isRead（默认 false）、teamName、createdAt。集合创建 userId+isRead 复合索引（idx_user_unread），这是为"获取当前用户未读通知数"这一高频查询场景优化的索引。</p>
+
+<h3>5.7.1 查看未读通知</h3>
+<p>查看未读通知接口为 <code>GET /api/notifications/user/:userId/unread</code>，返回该用户 isRead 为 false 的通知列表。顶部通知铃铛徽标显示的未读数通过此接口或轻量级 count 查询获取，利用 idx_user_unread 复合索引实现高效定位。完整通知列表接口为 <code>GET /api/notifications/user/:userId</code>，按 createdAt 倒序返回全部通知。</p>
+
+<h3>5.7.2 通知标记已读</h3>
+<p>单条标记已读接口为 <code>PUT /api/notifications/:notificationId/read</code>。后端 <code>notificationController.markAsRead</code> 执行 <code>NotificationModel.markAsRead(id)</code> 将 isRead 字段置为 true。求职者在通知列表页点击某条通知后自动触发此接口。</p>
+
+<h3>5.7.3 全部标记已读</h3>
+<p>全部标记已读接口为 <code>PUT /api/notifications/user/:userId/read-all</code>。后端调用 <code>NotificationModel.markAllAsRead(userId)</code>，执行 <code>updateMany({ userId, isRead: false }, { $set: { isRead: true } })</code> 批量更新。前端通知列表页顶部提供"全部已读"按钮触发此操作。</p>
+
+<pre class="mermaid">
+flowchart LR
+    subgraph 触发源["业务触发"]
+        direction TB
+        T1[投递状态变更] --> N["POST api/notifications/send"]
+        T2[HR 发起面试邀请] --> N
+        T3[求职者投递岗位] --> N
+    end
+
+    N --> NM["notificationModel.createNotification"]
+    NM --> DB[(notifications 集合)]
+
+    subgraph 前端["前端读取"]
+        direction TB
+        F1["通知列表页 /notifications"]
+        F2["顶部铃铛徽标"]
+    end
+
+    DB --> R1["GET api/notifications/user/:userId 全部通知"]
+    DB --> R2["GET api/notifications/user/:userId/unread 未读"]
+    R1 --> F1
+    R2 --> F2
+    F1 --> M1["PUT notifications/:id/read 单条已读"]
+    F1 --> M2["PUT notifications/user/:userId/read-all 全部已读"]
+    M1 --> DB
+    M2 --> DB
+</pre>
+<figure><figcaption>图 5-9 通知读写流程图</figcaption></figure>
+
+<!-- ============ 5.8 信息可视化模块设计与实现 ============ -->
+<h2>5.8 信息可视化模块设计与实现</h2>
+
+<p>信息可视化模块采用 ECharts 6.0 图表库结合 echarts-for-react 封装组件实现，是系统数字媒体技术专业属性的核心体现。系统提供两类数据看板——企业招聘者投递统计看板和超级管理员数据大屏，分别对应 <code>client/src/page/team/TeamDashboard.tsx</code> 与 <code>client/src/page/admin/AdminDashboard.tsx</code>。</p>
+
+<h3>5.8.1 HR 投递统计看板</h3>
+<p>企业招聘者仪表盘通过 <code>useTeam()</code> Context 获取 <code>dashboardStats</code> 数据，布局分为五个区域：（1）核心指标卡片区展示 activeJobs、totalApplications、pendingResumes、pendingInterviews、monthlyApplications 五个关键指标；（2）投递趋势折线图使用 ReactECharts 组件，配置 type:"line" + smooth:true 实现平滑曲线，多系列分别展示不同岗位方向的近 30 天投递量，每系列通过 itemStyle.color 设置不同颜色（蓝色 #3b82f6、绿色 #10b981、橙色 #f59e0b、紫色 #8b5cf6）；（3）各职位投递分布饼图使用 type:"pie" + radius:"60%" 实心圆配置；（4）投递状态柱状图使用 type:"bar"，按 status 字段对四类状态分别着色（pending 黄 #f59e0b、interviewing 蓝 #3b82f6、passed 绿 #10b981、rejected 红 #ef4444），tooltip trigger 设为 axis 支持坐标轴触发式悬浮提示；（5）快捷操作区提供发布职位、导入候选人等入口。所有图表容器高度 256-320px，通过 TailwindCSS 的 grid gap-6 md:grid-cols-2 实现响应式布局。</p>
+
+<pre class="mermaid">
+flowchart TD
+    A["TeamContext Provider"] -->|"dashboardStats"| B["TeamDashboard 组件"]
+    B --> C["核心指标卡片区"]
+    B --> D["投递趋势折线图<br/>ReactECharts line smooth"]
+    B --> E["职位投递分布饼图<br/>ReactECharts pie radius 60%"]
+    B --> F["投递状态柱状图<br/>ReactECharts bar 按状态着色"]
+    B --> G["快捷操作区"]
+</pre>
+<figure><figcaption>图 5-10 HR 投递统计看板结构图</figcaption></figure>
+
+<h3>5.8.2 超级管理员数据大屏</h3>
+<p>超级管理员数据大屏位于 <code>/admin</code> 路径，通过 <code>useAdmin()</code> Context 获取全平台 users、teams、positions 数据。与 HR 看板不同，AdminDashboard 完全在客户端使用数组方法完成聚合计算：<code>activeUsers = users.filter(u => u.status === "active")</code>、<code>ongoingPositions = positions.filter(p => p.deadline > now)</code>、<code>totalApplications = positions.reduce((sum, p) => sum + p.applyCount, 0)</code>，无需额外后端聚合接口，简化了后端系统复杂度。大屏布局包含六张核心指标卡片（平台总用户、近 7 日活跃、入驻团队、进行中职位、总投递量、待审核团队）、平台活跃趋势折线图、团队分布环形饼图和投递量面积折线图。其中环形饼图使用 type:"pie" + radius:["40%","70%"] + itemStyle.borderRadius:10 + emphasis.label 中心高亮配置，实现视觉现代感更强的环形图；面积折线图在折线图基础上额外配置 areaStyle.color 渐变色填充增强视觉层次。</p>
+
+<pre class="mermaid">
+flowchart TD
+    A["AdminContext Provider"] -->|"users teams positions"| B["AdminDashboard 组件"]
+    B --> C["客户端聚合计算"]
+    C --> C1["activeUsers = users.filter status active"]
+    C --> C2["ongoingPositions = positions.filter deadline"]
+    C --> C3["totalApplications = positions.reduce applyCount"]
+    B --> D["6 张指标卡片"]
+    B --> E["平台活跃趋势折线图<br/>ReactECharts line 7日 smooth"]
+    B --> F["团队分布环形饼图<br/>ReactECharts pie radius 40-70 圆角"]
+    B --> G["投递量面积折线图<br/>ReactECharts line areaStyle 渐变"]
+</pre>
+<figure><figcaption>图 5-11 超级管理员数据大屏结构图</figcaption></figure>
+
+<p>综上，信息可视化模块以 ECharts 6.0 为渲染引擎、echarts-for-react 为封装组件、TailwindCSS 栅格为布局容器、React Context 为数据聚合层，在企业招聘者和超级管理员两个视角上分别构建了面向团队运营和面向平台管理的数据看板，是招聘管理系统数字媒体技术专业属性的集中体现。</p>
+
+</body>
+</html>

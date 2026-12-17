@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTeam } from "./TeamContext";
 import applicationApi from "../../api/applicationApi";
 import {
@@ -21,6 +22,7 @@ export default function TeamCandidates() {
     setCurrentCandidate,
     setViewModal,
     fetchCandidates,
+    setCandidates,
     openModal,
     setCandidateForm,
     candidateForm,
@@ -29,10 +31,40 @@ export default function TeamCandidates() {
 
   const user = userApi.getCurrentUser();
   const hasNoTeam = user?.role === "hr" && !user?.team;
+  const [selectedPositionId, setSelectedPositionId] = useState<string>("");
 
   if (hasNoTeam) {
     return <EmptyTeamNotice />;
   }
+
+  // 候选人状态只保留：简历筛选、面试中、已录用
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "pending":
+      case "screening":
+        return { key: "screening", label: "简历筛选", className: "bg-blue-100 text-blue-800" };
+      case "interview":
+        return { key: "interview", label: "面试中", className: "bg-purple-100 text-purple-800" };
+      case "offer":
+        return { key: "offer", label: "已录用", className: "bg-green-100 text-green-800" };
+      default:
+        return null;
+    }
+  };
+
+  const countByPosition = (positionId: string) =>
+    candidates.filter((candidate) => candidate.positionId === positionId)
+      .length;
+
+  const visibleCandidates = candidates
+    .filter((candidate) =>
+      selectedPositionId ? candidate.positionId === selectedPositionId : true,
+    )
+    .filter((candidate) =>
+      selectedStatus
+        ? getStatusBadge(candidate.status)?.key === selectedStatus
+        : true,
+    );
 
   return (
     <section>
@@ -46,7 +78,7 @@ export default function TeamCandidates() {
             className="rounded-lg bg-red-500 px-4 py-2 text-white transition-colors hover:bg-red-600"
             onClick={() => {
               const statusToDelete = prompt(
-                "请输入要删除的候选人状态（例如：已拒绝、已录用、待处理、面试中、简历筛选、已通过预面试）:",
+                "请输入要删除的候选人状态（简历筛选、面试中、已录用）:",
               );
               if (!statusToDelete) return;
 
@@ -58,19 +90,18 @@ export default function TeamCandidates() {
                 (async () => {
                   try {
                     const statusMap: Record<string, string> = {
-                      待处理: "pending",
                       简历筛选: "screening",
                       面试中: "interview",
                       已录用: "offer",
-                      已通过预面试: "已通过预面试",
-                      已拒绝: "rejected",
                     };
 
                     const actualStatus =
                       statusMap[statusToDelete] || statusToDelete;
 
                     const candidatesToDelete = candidates.filter(
-                      (candidate) => candidate.status === actualStatus,
+                      (candidate) =>
+                        getStatusBadge(candidate.status)?.key ===
+                        actualStatus,
                     );
 
                     if (candidatesToDelete.length === 0) {
@@ -81,12 +112,14 @@ export default function TeamCandidates() {
                     }
 
                     let deletedCount = 0;
+                    const deletedIds = new Set<string>();
                     for (const candidate of candidatesToDelete) {
                       try {
                         await applicationApi.deleteApplication(
                           candidate._id,
                         );
                         deletedCount++;
+                        deletedIds.add(candidate._id);
                       } catch (error) {
                         console.warn(
                           `删除候选人${candidate._id}失败:`,
@@ -98,7 +131,11 @@ export default function TeamCandidates() {
                     window.message.success(
                       `成功删除${deletedCount}个候选人`,
                     );
-                    fetchCandidates();
+                    setCandidates(
+                      candidates.filter(
+                        (candidate) => !deletedIds.has(candidate._id),
+                      ),
+                    );
                   } catch (err: any) {
                     console.error("批量删除失败:", err);
                     window.message.error(err.message || "操作失败");
@@ -132,6 +169,41 @@ export default function TeamCandidates() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="border-b border-neutral-200 px-4 py-3">
+          <div className="flex items-center gap-2 overflow-x-auto">
+            <button
+              type="button"
+              className={`flex-shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                selectedPositionId === ""
+                  ? "bg-primary-500 text-white"
+                  : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+              }`}
+              onClick={() => setSelectedPositionId("")}
+            >
+              全部职位
+              <span className="ml-1 text-xs opacity-80">
+                ({candidates.length})
+              </span>
+            </button>
+            {jobs.map((job) => (
+              <button
+                key={job._id}
+                type="button"
+                className={`flex-shrink-0 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                  selectedPositionId === job._id
+                    ? "bg-primary-500 text-white"
+                    : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+                }`}
+                onClick={() => setSelectedPositionId(job._id)}
+              >
+                {job.title}
+                <span className="ml-1 text-xs opacity-80">
+                  ({countByPosition(job._id)})
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="border-b border-neutral-200 p-4">
           <div className="flex items-center space-x-4">
             <input
@@ -141,25 +213,22 @@ export default function TeamCandidates() {
               onChange={(e) => {
                 const value = e.target.value;
                 setSearchKeyword(value);
-                fetchCandidates(value, selectedStatus);
+                fetchCandidates(value, "");
               }}
             />
             <select
               className="rounded-lg border border-neutral-300 px-4 py-2"
+              value={selectedStatus}
               onChange={(e) => {
-                const value = e.target.value;
-                setSelectedStatus(value);
-                fetchCandidates(searchKeyword, value);
+                setSelectedStatus(e.target.value);
+                fetchCandidates(searchKeyword, "");
               }}
             >
               {[
                 { value: "", label: "全部状态" },
-                { value: "pending", label: "待处理" },
                 { value: "screening", label: "简历筛选" },
                 { value: "interview", label: "面试中" },
                 { value: "offer", label: "已录用" },
-                { value: "rejected", label: "已拒绝" },
-                { value: "已通过预面试", label: "已通过预面试" },
               ].map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
@@ -191,7 +260,7 @@ export default function TeamCandidates() {
               {isLoadingCandidates ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={7}
                     className="px-6 py-8 text-center text-neutral-500"
                   >
                     加载中...
@@ -200,23 +269,23 @@ export default function TeamCandidates() {
               ) : errorCandidates ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={7}
                     className="px-6 py-8 text-center text-red-500"
                   >
                     {errorCandidates}
                   </td>
                 </tr>
-              ) : candidates.length === 0 ? (
+              ) : visibleCandidates.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={7}
                     className="px-6 py-8 text-center text-neutral-500"
                   >
-                    暂无候选人
+                    {selectedPositionId ? "该职位暂无候选人" : "暂无候选人"}
                   </td>
                 </tr>
               ) : (
-                candidates.map((candidate) => (
+                visibleCandidates.map((candidate) => (
                   <tr key={candidate._id}>
                     <td className="px-6 py-4">
                       <div className="text-sm font-medium text-neutral-900">
@@ -241,21 +310,17 @@ export default function TeamCandidates() {
                       ).toLocaleDateString()}
                     </td>
                     <td className="px-6 py-4 text-sm">
-                      <span
-                        className={`rounded-full px-2 py-1 text-xs font-semibold ${candidate.status === "pending" ? "bg-yellow-100 text-yellow-800" : candidate.status === "screening" ? "bg-blue-100 text-blue-800" : candidate.status === "interview" ? "bg-purple-100 text-purple-800" : candidate.status === "offer" ? "bg-green-100 text-green-800" : candidate.status === "已通过预面试" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}`}
-                      >
-                        {candidate.status === "pending"
-                          ? "待处理"
-                          : candidate.status === "screening"
-                            ? "简历筛选"
-                            : candidate.status === "interview"
-                              ? "面试中"
-                              : candidate.status === "offer"
-                                ? "已录用"
-                                : candidate.status === "已通过预面试"
-                                  ? "已通过预面试"
-                                  : "已拒绝"}
-                      </span>
+                      {(() => {
+                        const badge = getStatusBadge(candidate.status);
+                        if (!badge) return "-";
+                        return (
+                          <span
+                            className={`rounded-full px-2 py-1 text-xs font-semibold ${badge.className}`}
+                          >
+                            {badge.label}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="px-6 py-4 text-sm">
                       <button
@@ -467,7 +532,13 @@ export default function TeamCandidates() {
                               window.message.success(
                                 "面试已安排，状态已更新为面试中",
                               );
-                              fetchCandidates();
+                              setCandidates(
+                                candidates.map((item) =>
+                                  item._id === candidate._id
+                                    ? { ...item, status: "interview" }
+                                    : item,
+                                ),
+                              );
                             } catch (err: any) {
                               console.error("安排面试失败:", err);
                               window.message.error(
@@ -608,7 +679,13 @@ export default function TeamCandidates() {
                               window.message.success(
                                 "候选人已录用，通知已发送",
                               );
-                              fetchCandidates();
+                              setCandidates(
+                                candidates.map((item) =>
+                                  item._id === candidate._id
+                                    ? { ...item, status: "offer" }
+                                    : item,
+                                ),
+                              );
                             } catch (err: any) {
                               console.error("录用操作失败:", err);
                               window.message.error(
@@ -631,17 +708,6 @@ export default function TeamCandidates() {
                                 candidate,
                               );
                               console.log("当前用户信息:", currentUser);
-
-                              console.log("开始更新候选人状态");
-                              const updateResult =
-                                await applicationApi.updateApplication(
-                                  candidate._id,
-                                  { status: "rejected" },
-                                );
-                              console.log(
-                                "状态更新成功:",
-                                updateResult,
-                              );
 
                               if (
                                 candidate.studentId &&
@@ -749,10 +815,17 @@ export default function TeamCandidates() {
                                 );
                               }
 
-                              window.message.success(
-                                "候选人已拒绝，通知已发送",
+                              await applicationApi.deleteApplication(
+                                candidate._id,
                               );
-                              fetchCandidates();
+                              window.message.success(
+                                "候选人已拒绝，通知已发送，候选记录已删除",
+                              );
+                              setCandidates(
+                                candidates.filter(
+                                  (item) => item._id !== candidate._id,
+                                ),
+                              );
                             } catch (err: any) {
                               console.error("拒绝操作失败:", err);
                               window.message.error(
@@ -778,7 +851,11 @@ export default function TeamCandidates() {
                                 candidate._id,
                               );
                               window.message.success("候选人已删除");
-                              fetchCandidates();
+                              setCandidates(
+                                candidates.filter(
+                                  (item) => item._id !== candidate._id,
+                                ),
+                              );
                             } catch (err: any) {
                               console.error("删除候选人失败:", err);
                               window.message.error(

@@ -55,6 +55,8 @@ class PositionModel {
         type: positionData.type,
         // 所属部门
         department: positionData.department,
+        // 工作地址（来源于地址管理）
+        workAddress: positionData.workAddress || "",
         // 招聘人数
         quota: positionData.quota,
         // 薪资

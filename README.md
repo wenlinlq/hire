@@ -1,251 +1,317 @@
-# AI招新助手 - 智能校园招聘平台
+# 校园招聘平台
 
 ## 项目简介
 
-**AI招新助手** 是一款面向高校社团、实验室的智能招聘平台，利用人工智能技术，为招聘方和求职者提供全方位的智能化服务。平台整合了AI简历分析、AI模拟面试、AI智能问答、AI预面试和AI简历筛选等核心功能。
+本项目是一款面向高校社团、实验室的 Web 招聘平台（B/S 架构，前后端分离），覆盖求职者、企业招聘者、超级管理员三类角色的完整业务闭环。去除所有 AI 相关模块后，保留纯业务能力：用户认证、团队与岗位管理、投递与报名、简历管理、收藏、面试邀请、通知推送，以及面向超级管理员的用户 / 团队 / 系统配置管理。
 
 ## 核心功能
 
-### 1. AI简历分析与优化
+### 1. 用户认证与权限
 
-基于大语言模型和OCR技术，自动解析和分析简历内容，提供专业的优化建议。
+- 支持三类角色：`student`（求职者）、`hr`（企业招聘者）、`admin`（超级管理员）
+- 密码使用 bcrypt（10 轮盐值）哈希存储，登录时校验
+- 登录成功后签发 JWT（payload 含 `id`、`username`、`role`，24 小时有效期）
+- 前端路由守卫（`ProtectedRoute`）按角色拦截越权访问
+- 后端 `authMiddleware.verifyToken` 中间件统一校验请求头中的 `Authorization: Bearer <token>`
 
-**功能特点：**
+### 2. 团队管理
 
-- **智能解析**：自动提取简历中的关键信息（支持PDF和图片格式）
-- **技能匹配**：与岗位需求进行智能匹配，计算匹配度评分
-- **优化建议**：根据岗位要求提供针对性的简历优化建议
-- **缺陷检测**：识别简历中的常见问题
+- 团队实体包含：名称、部门、负责人、成员列表、联系方式、状态
+- 负责人通过 `leaderId` 关联用户，成员通过 `members` 数组引用
+- 团队名称唯一索引（`teams.name` unique）防止重复
 
-**技术实现：**
+### 3. 岗位发布与浏览
 
-- 使用 `pdf-parse` 解析文本PDF
-- 扫描型PDF和图片文件使用百度OCR提取文字
-- 阿里云百炼大语言模型进行内容分析
+- 岗位实体包含：所属团队、标题、类型、部门、招聘人数、薪资、面试方式、截止时间、要求 / 职责 / 福利清单
+- 前端岗位大厅（`/hall`）支持列表浏览与详情查看（`/hall/:id`）
+- 后端 `positions.title` 建立全文索引，支持关键词搜索
+- 浏览次数 `viewCount`、投递人数 `applyCount` 自增维护
 
-### 2. AI模拟面试
+### 4. 投递与报名
 
-提供真实的面试模拟体验，帮助求职者提升面试技巧。
+- 投递记录（`deliveries`）与报名记录（`applications`）双模型
+- 每次投递关联用户、岗位、简历，`userId + jobId` 复合索引防重复
+- 报名记录按 `positionId + studentId` 复合唯一索引防重复
+- 投递状态流转：`pending_ai → screening → hr_review → interview / accepted / rejected`
 
-**功能特点：**
+### 5. 简历管理
 
-- **智能出题**：根据岗位要求自动生成面试问题
-- **实时评估**：AI分析回答内容，提供评分和反馈建议
-- **面试报告**：生成详细的面试评估报告，包括优缺点分析
+- 支持 PDF 文件上传，后端 `pdf-parse` 提取文本
+- 每位求职者可维护多份简历，通过 `isActive` 标记当前生效简历
+- 上传新简历时自动将旧简历 `isActive` 置为 `false`
 
-**技术实现：**
+### 6. 收藏、面试邀请、通知
 
-- 阿里云百炼大语言模型生成面试问题
-- DeepSeek API进行回答评分
-- 支持Markdown格式反馈建议渲染
+- 收藏（`favorites`）：`userId + positionId` 复合唯一索引，防重复收藏
+- 面试邀请（`interview_invitations`）：关联投递记录，含轮次、面试方式、时间 / 链接 / 地点、状态、结果
+- 通知（`notifications`）：按用户聚合，支持已读标记，导航栏显示未读数
 
-### 3. AI智能问答
+### 7. 超级管理员后台
 
-在线智能客服，解答招聘相关问题。
-
-**功能特点：**
-
-- **自然对话**：支持自然语言交互
-- **知识问答**：解答招聘流程、岗位要求、面试技巧等问题
-- **上下文记忆**：支持多轮对话，保留最近5条历史消息
-- **流式响应**：SSE实时流式输出，打字机效果
-
-**技术实现：**
-
-- 阿里云百炼大语言模型
-- SSE（Server-Sent Events）实现流式响应
-- 前端维护对话上下文
-
-### 4. AI预面试
-
-在正式面试前进行AI预筛选，提高招聘效率。
-
-**功能特点：**
-
-- **自动筛选**：AI自动进行简历筛选和分析
-- **标准化评估**：统一的评估标准，减少人为偏见
-- **评分报告**：生成标准化的预面试评分报告
-
-**技术实现：**
-
-- 根据环境变量自动切换解析服务（开发/生产）
-- 多维度评分模型
-
-### 5. AI简历筛选
-
-自动化简历筛选流程，快速找到合适候选人。
-
-**功能特点：**
-
-- **硬性条件筛选**：自动过滤不符合基本要求的简历
-- **智能排序**：按匹配度对简历进行排序
-- **批量处理**：支持批量上传和处理简历
-
-**技术实现：**
-
-- 规则引擎进行条件筛选
-- MongoDB索引优化查询性能
-
-## 平台架构
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        前端展示层                               │
-│  ┌─────────┐  ┌─────────┐  ┌─────────┐                        │
-│  │ 学生端  │  │ HR端    │  │ 管理员端│                        │
-│  └────┬────┘  └────┬────┘  └────┬────┘                        │
-└───────┼────────────┼────────────┼──────────────────────────────┘
-        │            │            │
-┌───────▼────────────▼────────────▼──────────────────────────────┐
-│                        业务逻辑层                               │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐            │
-│  │ 用户服务    │  │ 招聘服务    │  │ AI服务      │            │
-│  │ 认证服务    │  │ 投递服务    │  │ 面试服务    │            │
-│  └─────────────┘  └─────────────┘  └─────────────┘            │
-└───────┬──────────────────────────────┬─────────────────────────┘
-        │                              │
-┌───────▼──────────────────────────────▼─────────────────────────┐
-│                        数据存储层                               │
-│  ┌─────────┐  ┌─────────┐                                     │
-│  │ MongoDB │  │ 文件存储 │                                     │
-│  └─────────┘  └─────────┘                                     │
-└─────────────────────────────────────────────────────────────────┘
-```
+- **仪表盘**：投递统计、用户 / 团队总览
+- **用户管理**：按角色分页查询、状态管理
+- **团队管理**：分页查询、团队创建与更新
+- **系统配置**：平台级参数
 
 ## 技术栈
 
-### 前端技术
+### 前端
 
-- **框架**: React 18 + TypeScript
-- **构建工具**: Vite
-- **样式**: TailwindCSS 3
-- **状态管理**: React Context + useState
-- **路由**: React Router
-- **图标**: Lucide React
-- **HTTP客户端**: Axios
+| 技术             | 版本   | 用途                                        |
+| ---------------- | ------ | ------------------------------------------- |
+| React            | 19.2.4 | SPA 渲染                                    |
+| TypeScript       | 5.9.3  | 类型安全                                    |
+| Vite             | 8.0.1  | 构建与开发服务器                            |
+| TailwindCSS      | 4.2.2  | 零配置原子化样式（`@theme` 块声明设计令牌） |
+| react-router-dom | 7.13.1 | `createBrowserRouter` 路由                  |
+| Axios            | 1.13.6 | HTTP 客户端                                 |
+| ECharts          | 6.0.0  | 仪表盘数据可视化                            |
 
-### 后端技术
+### 后端
 
-- **框架**: Node.js + Express
-- **数据库**: MongoDB
-- **AI服务**: 阿里云百炼 / DeepSeek / 百度OCR
-- **文档处理**: pdf-parse
-- **认证**: JWT（单一Token机制）
-- **跨域**: CORS
+| 技术              | 版本    | 用途                        |
+| ----------------- | ------- | --------------------------- |
+| Node.js + Express | ~4.16.1 | RESTful API 框架            |
+| MongoDB           | 7.1.1   | 文档型数据库                |
+| mongodb driver    | 7.1.1   | 原生驱动（部分 Model 使用） |
+| Mongoose          | 9.4.1   | ODM（部分 Model 使用）      |
+| jsonwebtoken      | 9.0.3   | JWT 签发与校验              |
+| bcrypt            | 5.1.1   | 密码哈希                    |
+| multer            | 2.1.1   | 文件上传                    |
+| pdf-parse         | 1.1.1   | PDF 简历文本提取            |
+| cors              | 2.8.6   | 跨域白名单                  |
+
+## 架构图
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                         客户端层                                  │
+│   React 19 + Vite 8 + TailwindCSS 4 + react-router-dom v7       │
+│   ┌───────────┐  ┌───────────┐  ┌───────────┐                 │
+│   │ 求职者端 SPA │  │ 企业招聘者端 SPA  │  │ 超级管理员端 SPA │                 │
+│   └─────┬─────┘  └─────┬─────┘  └─────┬─────┘                 │
+│         └──────────────┼──────────────┘                         │
+│                        │ Axios HTTP                              │
+└────────────────────────┼────────────────────────────────────────┘
+                         │
+┌────────────────────────▼────────────────────────────────────────┐
+│                         网关层                                    │
+│   Express static · cors · cookie-parser                          │
+│   静态资源托管 / CORS 白名单 / 反向代理                           │
+└────────────────────────┼────────────────────────────────────────┘
+                         │
+┌────────────────────────▼────────────────────────────────────────┐
+│                         服务层                                    │
+│   Express ~4.16.1 · Node.js                                      │
+│   ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
+│   │ 认证鉴权      │  │ 业务路由      │  │ 文件处理      │          │
+│   │ JWT + bcrypt  │  │ 12 组 REST   │  │ multer       │          │
+│   └──────────────┘  └──────────────┘  └──────────────┘          │
+└────────────────────────┼────────────────────────────────────────┘
+                         │
+┌────────────────────────▼────────────────────────────────────────┐
+│                         数据层                                    │
+│   MongoDB 7.1.1  ·  本地文件系统 (uploads/)                      │
+│   9 个业务集合 · 21 条索引（含唯一索引 / 复合索引 / 全文索引）     │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+## 后端路由清单（server/app.js）
+
+| 路由前缀                    | 业务                       | 集合                    |
+| --------------------------- | -------------------------- | ----------------------- |
+| `/api/users`                | 注册 / 登录 / 信息更新     | `users`                 |
+| `/api/teams`                | 团队 CRUD / 分页           | `teams`                 |
+| `/api/positions`            | 岗位发布 / 搜索 / 浏览计数 | `positions`             |
+| `/api/deliveries`           | 投递记录 / 状态流转        | `deliveries`            |
+| `/api/applications`         | 报名记录                   | `applications`          |
+| `/api/favorites`            | 收藏 / 取消 / 检查         | `favorites`             |
+| `/api/resumes`              | 简历上传 / 当前切换        | `resumes`               |
+| `/api/interviewInvitations` | 面试邀请                   | `interview_invitations` |
+| `/api/notifications`        | 通知 / 已读                | `notifications`         |
+| `/api/questionBanks`        | 面试题库                   | —                       |
+| `/api/filterRules`          | 筛选规则                   | —                       |
+| `/api/resumeAnalyses`       | 简历分析结果               | —                       |
+
+## 数据集合与索引
+
+| 集合                    | 核心字段                                                                                                         | 索引                                          |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `users`                 | username, password(bcrypt), email, role, team, status                                                            | username unique · email unique · role         |
+| `teams`                 | name, department, leaderId, members[], contact, status                                                           | name unique · department · leaderId           |
+| `positions`             | teamId, title, type, department, quota, salary, requirements{}, responsibilities[], benefits[], status, deadline | teamId · status · deadline · title text       |
+| `deliveries`            | userId, jobId, resumeId, status, hasAiPreInterview                                                               | userId+jobId · status                         |
+| `applications`          | positionId, studentId, resumeId, teamId, status, aiScore, hrScore                                                | positionId+studentId unique · status · teamId |
+| `resumes`               | studentId, fileUrl, fileType, content, parsedData{}, isActive                                                    | studentId · isActive                          |
+| `favorites`             | userId, positionId                                                                                               | userId+positionId unique                      |
+| `interview_invitations` | deliveryId, userId, round, type, scheduledTime, status                                                           | userId+status · deliveryId                    |
+| `notifications`         | userId, type, title, content, relatedId, isRead, teamName                                                        | userId+isRead                                 |
+
+## 前端路由清单（client/src/router/index.tsx）
+
+全部受保护路由嵌套在 `ProtectedRoute` 下，未登录重定向 `/login`。
+
+### 公开路由
+
+| 路径     | 组件         |
+| -------- | ------------ |
+| `/login` | `page/login` |
+
+### 求职者端（student）
+
+| 路径                      | 组件                           | 说明     |
+| ------------------------- | ------------------------------ | -------- |
+| `/`                       | `page/home`                    | 首页     |
+| `/hall`                   | `page/hall`                    | 岗位大厅 |
+| `/hall/:id`               | `page/hall/detail`             | 岗位详情 |
+| `/interview`              | `page/interview/preparation`   | 面试准备 |
+| `/interview/conversation` | `page/interview/conversation`  | 面试对话 |
+| `/interview/summary`      | `page/interview/summary`       | 面试总结 |
+| `/notifications`          | `page/notifications`           | 通知列表 |
+| `/notifications/:id`      | `page/notifications/detail`    | 通知详情 |
+| `/profile`                | `page/profile` → `ProfileInfo` | 个人信息 |
+| `/profile/resume`         | `page/profile/MyResume`        | 我的简历 |
+| `/profile/interviews`     | `page/profile/MyInterviews`    | 我的面试 |
+| `/profile/favorites`      | `page/profile/FavoriteJobs`    | 收藏岗位 |
+
+### 企业招聘者端（hr）
+
+| 路径                  | 组件                          | 说明       |
+| --------------------- | ----------------------------- | ---------- |
+| `/team`               | `page/team` → `TeamDashboard` | 团队工作台 |
+| `/team/jobs`          | `page/team/TeamJobs`          | 岗位管理   |
+| `/team/candidates`    | `page/team/TeamCandidates`    | 候选人筛选 |
+| `/team/questions`     | `page/team/TeamQuestions`     | 面试题库   |
+| `/team/notifications` | `page/team/TeamNotifications` | 团队通知   |
+
+### 超级管理员端（admin）
+
+| 路径            | 组件                            | 说明     |
+| --------------- | ------------------------------- | -------- |
+| `/admin`        | `page/admin` → `AdminDashboard` | 仪表盘   |
+| `/admin/user`   | `page/admin/AdminUser`          | 用户管理 |
+| `/admin/team`   | `page/admin/AdminTeam`          | 团队管理 |
+| `/admin/config` | `page/admin/AdminConfig`        | 系统配置 |
+
+## 路由守卫逻辑（client/src/components/ProtectedRoute.tsx）
+
+```
+用户请求页面
+  ├─ 未登录 → 重定向 /login（保留来源 state.from）
+  └─ 已登录
+       ├─ 求职者（student）+ 访问 /admin 或 /team → alert 无权限 → 重定向 /
+       ├─ 企业招聘者（hr）+ 访问 /admin → alert 无权限 → 重定向 /team
+       └─ 其余情况 → 渲染 Outlet
+```
+
+所有页面组件通过 `React.lazy + Suspense` 声明懒加载，Vite 构建自动代码分割，首屏仅加载基础框架。
+
+## 投递状态流转
+
+```
+[*] → pending_ai        候选人投递
+
+pending_ai → screening       筛选通过
+pending_ai → hr_review       跳过筛选
+pending_ai → rejected        筛选淘汰
+
+screening → hr_review        进入人工审核
+screening → rejected         淘汰
+
+hr_review → interview       发起面试邀请
+hr_review → accepted        直接录用
+hr_review → rejected        淘汰
+
+interview → interview_pending / interview_confirmed / interview_completed
+interview_completed → accepted · rejected
+
+accepted → [*]     rejected → [*]
+```
 
 ## 项目结构
 
 ```
 ai-hire/
-├── client/                    # 前端代码
+├── client/                          # 前端
 │   ├── src/
-│   │   ├── components/        # 公共组件
-│   │   ├── page/              # 页面组件
-│   │   │   ├── home/          # 首页
-│   │   │   ├── hall/          # 招新大厅
-│   │   │   ├── interview/     # 模拟面试
-│   │   │   ├── profile/       # 个人中心
-│   │   │   ├── admin/         # 管理后台
-│   │   │   └── ai-chat/       # AI智能问答
-│   │   ├── api/               # API接口封装
-│   │   ├── services/          # 业务服务
-│   │   └── utils/             # 工具函数
+│   │   ├── router/index.tsx         # react-router-dom v7 路由表
+│   │   ├── components/
+│   │   │   └── ProtectedRoute.tsx   # 路由守卫
+│   │   ├── page/
+│   │   │   ├── home/                # 首页
+│   │   │   ├── hall/                # 岗位大厅 + 详情
+│   │   │   ├── profile/             # 个人中心（信息/简历/面试/收藏）
+│   │   │   ├── interview/           # 面试准备 / 对话 / 总结
+│   │   │   ├── notifications/       # 通知列表 + 详情
+│   │   │   ├── team/                # 企业招聘者工作台（Dashboard/Jobs/Candidates/Questions/Notifications）
+│   │   │   └── admin/               # 超级管理员后台（Dashboard/User/Team/Config）
+│   │   ├── api/                     # Axios 接口封装
+│   │   ├── index.css                # TailwindCSS v4 @theme 设计令牌
+│   │   └── main.tsx
+│   ├── vite.config.ts               # vite + @vitejs/plugin-react + @tailwindcss/vite
 │   └── package.json
-├── server/                    # 后端代码
-│   ├── controllers/           # 控制器
-│   ├── models/                # 数据模型
-│   ├── routes/                # 路由配置
-│   ├── services/              # 业务服务
-│   ├── middlewares/           # 中间件
-│   └── db/                    # 数据库配置
-├── uploads/                   # 上传文件存储
-└── README.md                  # 项目说明文档
+├── server/                          # 后端
+│   ├── app.js                       # Express 应用入口，挂载 15 组路由
+│   ├── models/                      # 9 个数据模型（各含 initIndexes + CRUD）
+│   │   ├── userModel.js             # users 集合 · username/email unique · bcrypt 10 轮
+│   │   ├── teamModel.js             # teams 集合 · name unique
+│   │   ├── positionModel.js         # positions 集合 · title 全文索引
+│   │   ├── deliveryModel.js         # deliveries 集合 · userId+jobId
+│   │   ├── applicationModel.js      # applications 集合 · positionId+studentId unique
+│   │   ├── resumeModel.js           # resumes 集合 · isActive 互斥切换
+│   │   ├── favoriteModel.js         # favorites 集合 · userId+positionId unique
+│   │   ├── interviewInvitationModel.js
+│   │   └── notificationModel.js
+│   ├── routes/api/                  # 12 组业务路由
+│   ├── middlewares/authMiddleware.js # JWT 签发 + verifyToken
+│   └── db/                          # MongoDB 连接
+├── uploads/                         # 用户上传文件（简历等）
+└── README.md
 ```
 
-## 核心业务流程
+## 设计令牌（client/src/index.css @theme）
 
-### 学生求职流程
+主色板（蓝色系 10 级）、中性色板（灰度系 10 级）、语义色（success #4caf50 / warning #ff9800 / error #f44336）。所有组件通过 `var(--color-primary-XXX)` 消费令牌，`--animate-fade-in-up` 为进出场动画令牌。
 
-1. **注册登录** → 2. **完善简历** → 3. **AI简历分析** → 4. **浏览岗位** → 5. **投递申请** → 6. **AI预面试** → 7. **面试邀请** → 8. **正式面试**
+## 响应式断点
 
-### HR招聘流程
+TailwindCSS v4 内置 sm（≥640px 单列）/ md（≥768px 两栏）/ lg（≥1024px 三栏），移动优先逐级增强。
 
-1. **创建岗位** → 2. **设置筛选规则** → 3. **接收投递** → 4. **AI简历筛选** → 5. **查看分析报告** → 6. **发送面试邀请** → 7. **安排面试** → 8. **录用决策**
+## 启动方式
 
-## 状态清单（局部 / 全局）
-
-项目没有 Redux / Zustand。前端用 `localStorage` + React Context 做跨页状态，页面内用 `useState`；后端 JWT 无 Session，业务数据在 MongoDB。判断标准：只在单个组件产生和消费的为**局部**；跨页面或跨组件读写的为**全局**；仅 HR/管理后台内部多页共享的标为**模块全局**。
-
-| 状态项 | 归属 | 理由 | 被哪些组件使用 |
-| --- | --- | --- | --- |
-| 表单输入、焦点、hover、下拉展开 | 局部 | 只在当前组件内产生和消费，提升后不影响别人 | 登录表单、`SiteNav` 用户菜单、各编辑弹窗 |
-| 大厅筛选条件、岗位列表、收藏/已投标记 | 局部 | 离开 `/hall` 即丢弃，不写入全局 Store | `page/hall` |
-| 首页轮播下标、推荐岗列表 | 局部 | 仅首页展示用 | `page/home` |
-| 简历文件、解析结果、优化文案 | 局部 | 仅简历分析页会话内有效 | `page/resume` |
-| 问答输入、对话数组、打字中标记 | 局部 | 刷新即清空，未做全局会话 | `page/ai-chat` |
-| 模拟面试/预面试当前题目与回答 | 局部 | 绑定单次面试流程 | `page/interview/*` |
-| 通知列表筛选、加载中 | 局部 | 列表页自己拉取和过滤 | `page/notifications` |
-| `token`、当前用户 `user` | **全局** | 登录后跨页面鉴权与展示，存在 `localStorage` | `userApi`、`api` 拦截器、`ProtectedRoute`、`SiteNav`、各业务 API |
-| 未读通知数、待办预面试数 | **全局** | `NotificationProvider` 挂在 `App`，导航栏与通知页共用 | `SiteNav`、`notifications/index` |
-| HR 岗位/候选人/岗位表单/`activeTab` | 模块全局 | `TeamProvider` 覆盖 `/team` 多子页，出工作台即无关 | `TeamDashboard`、`TeamJobs`、`TeamCandidates` 等 |
-| 管理员用户/团队列表与表单 | 模块全局 | `AdminProvider` 覆盖 `/admin` 多子页 | `AdminUser`、`AdminTeam`、`AdminDashboard` |
-| `req.user`（JWT 解码结果） | 请求局部 | 每次请求由中间件写入，请求结束即消失 | 需登录的 Controller |
-| 用户、岗位、投递、简历等集合 | **全局（持久化）** | 全站唯一数据源，多端共享 | 前后端所有业务接口 |
-| `NODE_ENV`、API Key | 进程全局 | 进程级配置，不随请求变 | `app.js`、AI / OCR Service |
-
-细节见 `client/README.md` 与 `server/README.md` 中的「状态清单」章节。
-
-## 安全保障
-
-- **数据加密**: 用户数据传输全程加密（HTTPS）
-- **访问控制**: 基于角色的权限管理（RBAC）
-- **审计日志**: 完整的操作记录和审计追踪
-- **JWT认证**: 无状态认证机制
-
-## 部署方式
-
-### 开发环境
+### 开发
 
 ```bash
-# 安装依赖
-cd client && npm install
-cd ../server && npm install
+# 后端
+cd server
+npm install
+npm start          # 默认 :3000
 
-# 启动后端服务
-cd server && npm start
-
-# 启动前端服务（新终端）
-cd client && npm run dev
+# 前端（新终端）
+cd client
+npm install
+npm run dev        # 默认 :5173
 ```
 
-### 环境变量配置
+### CORS 配置
 
-后端 `.env` 文件需要配置：
+后端 `server/app.js` 第 54 行白名单：
 
-```env
-PORT=3000
-MONGODB_URI=mongodb://localhost:27017/ai-hire
-JWT_SECRET=your_jwt_secret
-BAIDU_API_KEY=your_baidu_api_key
-BAIDU_SECRET_KEY=your_baidu_secret_key
-ALIYUN_API_KEY=your_aliyun_api_key
-DEEPSEEK_API_KEY=your_deepseek_api_key
-NODE_ENV=development
+```js
+const allowedOrigins = ["http://192.168.92.128:8080", "http://localhost:5173"];
 ```
 
-前端 `.env.production` 文件：
+### 数据库连接
 
-```env
-VITE_API_URL=http://your-server-ip:3000
-```
+后端读取 `server/db/db.js` 中的连接配置，默认连接 MongoDB `ai-hire` 数据库。首次启动时各 Model 的 `initIndexes()` 会自动在对应集合上创建索引。
 
-## 联系方式
+## 部署
 
-如有任何问题或建议，欢迎联系我们：
-
-- 项目地址: [GitHub Repository]
-- 技术支持: tech@ai-hire.com
+- 前端：`cd client && npm run build`，产物托管至静态服务器（Nginx / Express static）
+- 后端：`cd server && npm start`（生产环境建议用 PM2 / systemd 守护）
+- 反向代理：将 `/api` 路径转发至后端端口，其余路径返回前端静态文件
+- HTTPS：生产环境建议 Nginx 终止 TLS
 
 ---
 
-_AI招新助手 - 让招聘更智能，让求职更高效_
+_校园招聘平台 - 简洁、可靠、可维护的招聘业务底座_

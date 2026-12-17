@@ -63,7 +63,9 @@ function Login() {
         <div className="mb-8 text-center">
           <div className="mb-2 flex items-center justify-center space-x-2">
             <LogoMark />
-            <span className="text-2xl font-bold text-neutral-800">AI招聘</span>
+            <span className="text-2xl font-bold text-neutral-800">
+              人才招聘
+            </span>
           </div>
           <p className="text-neutral-600">智能连接人才与未来</p>
         </div>

@@ -10,16 +10,6 @@ const AdminTeam = lazy(() => import("../page/admin/AdminTeam"));
 const AdminConfig = lazy(() => import("../page/admin/AdminConfig"));
 const Hall = lazy(() => import("../page/hall"));
 const JobDetail = lazy(() => import("../page/hall/detail"));
-const Home = lazy(() => import("../page/home"));
-const InterviewPreparation = lazy(
-  () => import("../page/interview/preparation"),
-);
-const InterviewConversation = lazy(
-  () => import("../page/interview/conversation"),
-);
-const InterviewSummary = lazy(() => import("../page/interview/summary"));
-const AIInterview = lazy(() => import("../page/interview/ai-interview"));
-const AIChat = lazy(() => import("../page/ai-chat"));
 const Login = lazy(() => import("../page/login"));
 const Notifications = lazy(() => import("../page/notifications"));
 const NotificationDetail = lazy(() => import("../page/notifications/detail"));
@@ -34,7 +24,7 @@ const TeamJobs = lazy(() => import("../page/team/TeamJobs"));
 const TeamCandidates = lazy(() => import("../page/team/TeamCandidates"));
 const TeamQuestions = lazy(() => import("../page/team/TeamQuestions"));
 const TeamNotifications = lazy(() => import("../page/team/TeamNotifications"));
-const ResumeAnalyze = lazy(() => import("../page/resume"));
+const TeamAddresses = lazy(() => import("../page/team/TeamAddresses"));
 
 const router = createBrowserRouter([
   {
@@ -50,11 +40,7 @@ const router = createBrowserRouter([
     children: [
       {
         path: "/",
-        element: (
-          <Suspense fallback={null}>
-            <Home />
-          </Suspense>
-        ),
+        element: <Navigate to="/hall" replace />,
       },
       {
         path: "/hall",
@@ -69,50 +55,6 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={null}>
             <JobDetail />
-          </Suspense>
-        ),
-      },
-      {
-        path: "/interview",
-        element: (
-          <Suspense fallback={null}>
-            <InterviewPreparation />
-          </Suspense>
-        ),
-      },
-      {
-        path: "/interview/conversation",
-        element: (
-          <Suspense fallback={null}>
-            <InterviewConversation />
-          </Suspense>
-        ),
-      },
-      {
-        path: "/interview/summary",
-        element: (
-          <Suspense fallback={null}>
-            <InterviewSummary />
-          </Suspense>
-        ),
-      },
-      {
-        path: "/ai-interview/:id",
-        element: (
-          <Suspense fallback={null}>
-            <AIInterview />
-          </Suspense>
-        ),
-      },
-      {
-        path: "/ai-interview",
-        element: <Navigate to="/" replace />,
-      },
-      {
-        path: "/resume",
-        element: (
-          <Suspense fallback={null}>
-            <ResumeAnalyze />
           </Suspense>
         ),
       },
@@ -264,19 +206,19 @@ const router = createBrowserRouter([
               </Suspense>
             ),
           },
+          {
+            path: "addresses",
+            element: (
+              <Suspense fallback={null}>
+                <TeamAddresses />
+              </Suspense>
+            ),
+          },
         ],
       },
       {
-        path: "/ai-chat",
-        element: (
-          <Suspense fallback={null}>
-            <AIChat />
-          </Suspense>
-        ),
-      },
-      {
         path: "*",
-        element: <Navigate to="/" replace />,
+        element: <Navigate to="/hall" replace />,
       },
     ],
   },

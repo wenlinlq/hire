@@ -12,11 +12,8 @@ export default function TeamJobs() {
     setJobForm,
     skillsInput,
     setSkillsInput,
-    aiResumeFilterSkillsInput,
-    setAiResumeFilterSkillsInput,
     currentJobId,
     setCurrentJobId,
-    questionBanks,
     currentUser,
     openModal,
     fetchJobs,
@@ -41,7 +38,6 @@ export default function TeamJobs() {
           onClick={() => {
             setCurrentJobId(null);
             setSkillsInput("");
-            setAiResumeFilterSkillsInput("");
             setJobForm({
               title: "",
               type: "full-time",
@@ -60,12 +56,7 @@ export default function TeamJobs() {
               deadline: "",
               teamId: currentUser?.team || "",
               interviewType: "online",
-              aiQuestionBankId: "",
-              aiPreInterview: false,
-              aiPreInterviewScore: 60,
-              aiResumeFilter: false,
-              aiResumeFilterScore: 60,
-              aiResumeFilterSkills: [],
+              workAddress: "",
             });
             openModal("job");
           }}
@@ -96,13 +87,10 @@ export default function TeamJobs() {
                 {[
                   "职位名称",
                   "部门",
+                  "工作地址",
                   "招聘人数",
                   "截止时间",
                   "状态",
-                  "AI试题",
-                  "AI预面试最低分",
-                  "AI简历筛选最低分",
-                  "AI简历筛选关键词",
                   "操作",
                 ].map((item) => (
                   <th key={item} className="px-6 py-3">
@@ -115,7 +103,7 @@ export default function TeamJobs() {
               {isLoading ? (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={7}
                     className="px-6 py-8 text-center text-neutral-500"
                   >
                     加载中...
@@ -124,7 +112,7 @@ export default function TeamJobs() {
               ) : error ? (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={7}
                     className="px-6 py-8 text-center text-red-500"
                   >
                     {error}
@@ -133,7 +121,7 @@ export default function TeamJobs() {
               ) : jobs.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={7}
                     className="px-6 py-8 text-center text-neutral-500"
                   >
                     暂无职位
@@ -153,6 +141,9 @@ export default function TeamJobs() {
                     <td className="px-6 py-4 text-sm">
                       {job.department}
                     </td>
+                    <td className="px-6 py-4 text-sm">
+                      {job.workAddress || "-"}
+                    </td>
                     <td className="px-6 py-4 text-sm">{job.quota}</td>
                     <td className="px-6 py-4 text-sm">
                       {new Date(job.deadline).toLocaleDateString()}
@@ -165,46 +156,6 @@ export default function TeamJobs() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-sm">
-                      {job.aiPreInterview
-                        ? job.aiQuestionBankName ||
-                          (job.aiQuestionBankId ? "已设置" : "未设置")
-                        : "-"}
-                    </td>
-                    <td className="px-6 py-4 text-sm">
-                      {job.aiPreInterview
-                        ? job.aiPreInterviewScore || 60
-                        : "-"}
-                    </td>
-                    <td className="px-6 py-4 text-sm">
-                      {job.aiResumeFilter
-                        ? job.aiResumeFilterScore || 60
-                        : "-"}
-                    </td>
-                    <td className="px-6 py-4 text-sm">
-                      {job.aiResumeFilterSkills &&
-                      job.aiResumeFilterSkills.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {job.aiResumeFilterSkills
-                            .slice(0, 3)
-                            .map((skill, index) => (
-                              <span
-                                key={index}
-                                className="text-xs bg-blue-100 text-blue-800 rounded px-1.5 py-0.5"
-                              >
-                                {skill}
-                              </span>
-                            ))}
-                          {job.aiResumeFilterSkills.length > 3 && (
-                            <span className="text-xs text-neutral-500">
-                              +{job.aiResumeFilterSkills.length - 3}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-sm">
                       <button
                         type="button"
                         className="mr-3 text-primary-600 hover:text-primary-900"
@@ -215,14 +166,7 @@ export default function TeamJobs() {
                           )
                             ? job.requirements.skills.join(",")
                             : "";
-                          const aiResumeFilterSkillsValue =
-                            Array.isArray(job.aiResumeFilterSkills)
-                              ? job.aiResumeFilterSkills.join(",")
-                              : "";
                           setSkillsInput(skillsValue);
-                          setAiResumeFilterSkillsInput(
-                            aiResumeFilterSkillsValue,
-                          );
                           setJobForm({
                             title: job.title,
                             type: job.type,
@@ -247,16 +191,7 @@ export default function TeamJobs() {
                             teamId: job.teamId,
                             interviewType:
                               job.interviewType || "online",
-                            aiQuestionBankId:
-                              job.aiQuestionBankId || "",
-                            aiPreInterview: job.aiPreInterview || false,
-                            aiPreInterviewScore:
-                              job.aiPreInterviewScore || 60,
-                            aiResumeFilter: job.aiResumeFilter || false,
-                            aiResumeFilterScore:
-                              job.aiResumeFilterScore || 60,
-                            aiResumeFilterSkills:
-                              job.aiResumeFilterSkills || [],
+                            workAddress: job.workAddress || "",
                           });
                           openModal("job");
                         }}

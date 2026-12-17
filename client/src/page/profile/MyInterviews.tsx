@@ -1,13 +1,9 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import userApi from "../../api/userApi";
-import { aiPreInterviewApi } from "../../api/aiPreInterviewApi";
 import { interviewInvitationApi } from "../../api/interviewInvitationApi";
 
 export default function MyInterviews() {
-  const navigate = useNavigate();
   const [interviewLoading, setInterviewLoading] = useState(false);
-  const [aiPreInterviews, setAiPreInterviews] = useState<any[]>([]);
   const [interviewInvitations, setInterviewInvitations] = useState<any[]>([]);
 
   useEffect(() => {
@@ -17,11 +13,8 @@ export default function MyInterviews() {
 
       try {
         setInterviewLoading(true);
-        const [aiPreInterviewData, invitationData] = await Promise.all([
-          aiPreInterviewApi.getUserAiPreInterviews(user._id),
-          interviewInvitationApi.getUserInterviewInvitations(user._id),
-        ]);
-        setAiPreInterviews(aiPreInterviewData.data || []);
+        const invitationData =
+          await interviewInvitationApi.getUserInterviewInvitations(user._id);
         setInterviewInvitations(invitationData.data || []);
       } catch (error) {
         console.error("获取面试数据失败:", error);
@@ -176,106 +169,6 @@ export default function MyInterviews() {
                           }}
                         >
                           拒绝
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          <div>
-            <h3 className="mb-4 text-lg font-semibold text-neutral-700">
-              AI预面试
-            </h3>
-            {aiPreInterviews.length === 0 ? (
-              <div className="text-center py-12">
-                <svg
-                  className="mx-auto h-16 w-16 text-neutral-300"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                  />
-                </svg>
-                <p className="mt-4 text-lg text-neutral-500">暂无AI预面试</p>
-                <p className="mt-2 text-sm text-neutral-400">
-                  当有AI预面试时，会显示在这里
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {aiPreInterviews.map((interview: any) => (
-                  <div
-                    key={interview._id}
-                    className="rounded-lg border border-neutral-200 p-4"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h4 className="text-md font-semibold text-neutral-800">
-                          AI预面试 - 职位名称
-                        </h4>
-                        <p className="mt-1 text-sm text-neutral-600">AI预面试</p>
-                        <p className="mt-2 text-sm text-neutral-500">
-                          投递时间：
-                          {new Date(interview.createdAt).toLocaleString(
-                            "zh-CN",
-                          )}
-                        </p>
-                        {interview.score !== null && (
-                          <p className="mt-1 text-sm text-neutral-500">
-                            面试得分：{interview.score}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex flex-col gap-2">
-                        {interview.status === "pending" && (
-                          <button
-                            className="rounded-lg bg-primary-500 px-4 py-2 text-sm text-white transition-colors hover:bg-primary-600"
-                            onClick={() =>
-                              navigate(`/ai-interview/${interview._id}`)
-                            }
-                          >
-                            开始面试
-                          </button>
-                        )}
-                        {interview.status === "completed" && (
-                          <span className="rounded-lg bg-neutral-100 px-4 py-2 text-sm text-neutral-600">
-                            已完成
-                          </span>
-                        )}
-                        <button
-                          className="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
-                          onClick={async () => {
-                            if (window.confirm("确定要删除这条面试记录吗？")) {
-                              try {
-                                await aiPreInterviewApi.deleteAiPreInterview(
-                                  interview._id,
-                                );
-                                const user = userApi.getCurrentUser();
-                                if (user) {
-                                  const aiPreInterviewData =
-                                    await aiPreInterviewApi.getUserAiPreInterviews(
-                                      user._id,
-                                    );
-                                  setAiPreInterviews(
-                                    aiPreInterviewData.data || [],
-                                  );
-                                }
-                              } catch (error) {
-                                console.error("删除面试记录失败:", error);
-                                alert("删除面试记录失败，请重试");
-                              }
-                            }
-                          }}
-                        >
-                          删除
                         </button>
                       </div>
                     </div>

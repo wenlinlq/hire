@@ -1,0 +1,81 @@
+参考文献（GB/T 7714 顺序编码制）
+说明：下列条目均可在公开网页或国家标准目录中核对，未编造期刊论文。
+著录规则（与课程要求一致）：
+  [序号] 作者. 题名[文献类型标识]. 出版信息.
+  每条以“.”结束；编号左顶格。
+文献类型：期刊[J]、专著[M]、会议论文[C]、标准[S]、网络文献[EB/OL]。
+引用日期统一为 2026-10-15（检索当日）。
+
+
+[1] Meta. React 官方文档[EB/OL]. [2026-10-15]. https://react.dev/.
+    类型：网络文献[EB/OL]
+    来处：React 官方站点。对应本项目前端组件、Hooks 与 JSX 实现。
+
+[2] OpenJS Foundation. Express.js 官方文档[EB/OL]. [2026-10-15]. https://expressjs.com/.
+    类型：网络文献[EB/OL]
+    来处：Express 官方站点。对应后端 REST 路由、中间件。
+
+[3] MongoDB, Inc. MongoDB Manual[EB/OL]. [2026-10-15]. https://www.mongodb.com/docs/manual/.
+    类型：网络文献[EB/OL]
+    来处：MongoDB 官方手册。对应文档型存储、集合与索引设计。
+
+[4] JONES M, BRADLEY J, SAKIMURA N. JSON Web Token (JWT)[S]. RFC 7519. Internet Engineering Task Force, 2015.
+    类型：标准[S]
+    来处：IETF RFC 编辑部 https://www.rfc-editor.org/rfc/rfc7519.html
+    对应本项目登录态 token 的 payload、签名与过期时间。
+
+[5] 国家技术监督局. 信息处理 数据流程图、程序流程图、系统流程图、程序网络图和系统资源图的文件编制符号及约定: GB/T 1526—1989[S]. 北京: 中国标准出版社, 1989.
+    类型：标准[S]
+    来处：全国标准信息公共服务平台（现行，等同采用 ISO 5807:1985）
+    https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D79C36D3A7E05397BE0A0AB82A
+    对应报告中程序流程图的起止、处理、判断符号约定。
+
+[6] WHATWG. HTML Living Standard: 9.2 Server-sent events[EB/OL]. [2026-10-15]. https://html.spec.whatwg.org/multipage/server-sent-events.html.
+    类型：网络文献[EB/OL]
+    来处：WHATWG HTML 现行规范中的 SSE 章节（W3C 独立 SSE 建议已退役并指向此处）。
+    对应智能问答的 text/event-stream 数据格式。
+
+[7] Mozilla. Using the Fetch API[EB/OL]. MDN Web Docs, [2026-10-15]. https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch.
+    类型：网络文献[EB/OL]
+    来处：MDN 官方文档。对应前端用 fetch 读取 Response.body 流，而不是 EventSource。
+
+[8] Mozilla. ReadableStream: getReader() method[EB/OL]. MDN Web Docs, [2026-10-15]. https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream/getReader.
+    类型：网络文献[EB/OL]
+    来处：MDN 官方文档。对应 aiChatApi 中 getReader() 逐块读取。
+
+[9] Remix. React Router 官方文档[EB/OL]. [2026-10-15]. https://reactrouter.com/.
+    类型：网络文献[EB/OL]
+    来处：React Router 官方站点。对应 createBrowserRouter、嵌套路由与 Outlet。
+
+[10] 阿里云计算有限公司. 大模型服务平台百炼 开发文档[EB/OL]. [2026-10-15]. https://help.aliyun.com/zh/model-studio/development-documentation/.
+     类型：网络文献[EB/OL]
+     来处：阿里云帮助中心。对应后端封装的百炼/通义大模型调用。
+
+[11] 百度智能云. 文字识别 OCR 产品文档[EB/OL]. [2026-10-15]. https://cloud.baidu.com/doc/OCR/index.html.
+     类型：网络文献[EB/OL]
+     来处：百度智能云官方文档。对应简历文件/图片的 OCR 文本抽取。
+
+[12] Node.js. Node.js 官方文档[EB/OL]. [2026-10-15]. https://nodejs.org/docs/latest/api/.
+     类型：网络文献[EB/OL]
+     来处：Node.js 官方 API 手册。对应后端运行时与文件系统等能力。
+
+[13] Vite. Vite 指南[EB/OL]. [2026-10-15]. https://vite.dev/guide/.
+     类型：网络文献[EB/OL]
+     来处：Vite 官方文档。对应前端开发服务器与构建。
+
+[14] Microsoft. TypeScript Handbook[EB/OL]. [2026-10-15]. https://www.typescriptlang.org/docs/handbook/intro.html.
+     类型：网络文献[EB/OL]
+     来处：TypeScript 官方手册。对应前端类型约束。
+
+
+正文中可这样引用（顺序编码）：
+  前端采用 React 组件化开发[1]，后端使用 Express 提供接口[2]，数据保存在 MongoDB[3]。
+  登录态依据 JWT 标准签发与校验[4]。
+  流程图符号遵循 GB/T 1526—1989[5]。
+  问答流式输出采用 SSE 事件流格式[6]，浏览器侧用 Fetch 读取响应体流[7][8]。
+
+
+未列入的原因（避免胡编）：
+  未虚构“某某高校学报”上的招新/简历筛选论文；若学校强制要求期刊文献，请到中国知网用真实检索结果补录，不要使用本文未给出的条目。
+  未列入无法核对出版社、版次的中文教材。
+  bcrypt、jsonwebtoken 为实现库，其算法分别见公开资料；课程报告以官方规范与平台文档为主已够用。

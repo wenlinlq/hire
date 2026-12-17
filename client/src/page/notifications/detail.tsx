@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { SiteNav } from "../../components/site";
 import { notificationApi } from "../../api/notificationApi";
 import userApi from "../../api/userApi";
 
@@ -147,36 +148,42 @@ function NotificationDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center">
-        <div className="text-neutral-500">加载中...</div>
+      <div className="min-h-screen bg-neutral-50">
+        <SiteNav />
+        <div className="flex items-center justify-center py-24">
+          <div className="text-neutral-500">加载中...</div>
+        </div>
       </div>
     );
   }
 
   if (!notification) {
     return (
-      <div className="min-h-screen bg-neutral-50 flex items-center justify-center">
-        <div className="text-center">
-          <svg
-            className="mx-auto h-16 w-16 text-neutral-300"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          <p className="mt-4 text-lg text-neutral-500">通知不存在</p>
-          <button
-            onClick={() => navigate("/notifications")}
-            className="mt-4 rounded-lg bg-primary-500 px-6 py-2 text-white hover:bg-primary-600 transition-colors"
-          >
-            返回通知列表
-          </button>
+      <div className="min-h-screen bg-neutral-50">
+        <SiteNav />
+        <div className="flex items-center justify-center py-24">
+          <div className="text-center">
+            <svg
+              className="mx-auto h-16 w-16 text-neutral-300"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            <p className="mt-4 text-lg text-neutral-500">通知不存在</p>
+            <button
+              onClick={() => navigate("/notifications")}
+              className="mt-4 rounded-lg bg-primary-500 px-6 py-2 text-white hover:bg-primary-600 transition-colors"
+            >
+              返回通知列表
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -184,27 +191,8 @@ function NotificationDetail() {
 
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-700">
+      <SiteNav />
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <button
-          onClick={() => navigate("/notifications")}
-          className="mb-6 flex items-center gap-2 text-neutral-600 hover:text-neutral-800 transition-colors"
-        >
-          <svg
-            className="h-5 w-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M10 19l-7-7m0 0l7-7m-7 7h18"
-            />
-          </svg>
-          返回通知列表
-        </button>
-
         <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
           <div className="border-b border-neutral-200 p-6">
             <div className="flex items-start gap-4">

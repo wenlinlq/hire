@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第4章 概要设计 - 人才招聘平台</title>
+    <script src="https://cdn.bootcdn.net/ajax/libs/mermaid/10.9.0/mermaid.min.js"></script>
+    <style>
+      :root {
+        --primary-50: #f0f7ff;
+        --primary-100: #e3f2fd;
+        --primary-200: #bbdefb;
+        --primary-300: #64b5f6;
+        --primary-400: #42a5f5;
+        --primary-500: #1e88e5;
+        --primary-600: #1976d2;
+        --primary-700: #1565c0;
+        --primary-800: #0d47a1;
+        --neutral-50: #ffffff;
+        --neutral-100: #f7f9fc;
+        --neutral-200: #eaecef;
+        --neutral-300: #dee2e6;
+        --neutral-400: #ced4da;
+        --neutral-500: #909399;
+        --neutral-600: #6c757d;
+        --neutral-700: #495057;
+        --neutral-800: #303133;
+        --neutral-900: #212529;
+        --success: #4caf50;
+        --warning: #ff9800;
+        --error: #f44336;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui,
+          sans-serif;
+        background: var(--neutral-50);
+        color: var(--neutral-800);
+        line-height: 1.8;
+        padding: 40px 20px;
+      }
+      .container {
+        max-width: 960px;
+        margin: 0 auto;
+        background: var(--neutral-50);
+      }
+      h1 {
+        font-size: 28px;
+        color: var(--neutral-900);
+        border-bottom: 3px solid var(--primary-500);
+        padding-bottom: 12px;
+        margin: 40px 0 30px;
+      }
+      h2 {
+        font-size: 22px;
+        color: var(--primary-700);
+        margin: 40px 0 20px;
+        padding-left: 12px;
+        border-left: 4px solid var(--primary-500);
+      }
+      h3 {
+        font-size: 18px;
+        color: var(--neutral-800);
+        margin: 28px 0 16px;
+      }
+      h4 {
+        font-size: 15px;
+        color: var(--primary-600);
+        margin: 20px 0 12px;
+      }
+      p {
+        font-size: 14px;
+        margin: 10px 0;
+        text-align: justify;
+        color: var(--neutral-700);
+      }
+      .figure-box {
+        background: var(--neutral-50);
+        border: 1px solid var(--neutral-200);
+        border-radius: 8px;
+        padding: 24px 16px;
+        margin: 20px 0;
+        overflow-x: auto;
+      }
+      .figure-caption {
+        text-align: center;
+        font-size: 13px;
+        color: var(--neutral-600);
+        margin-top: 12px;
+        font-style: normal;
+      }
+      .mermaid {
+        display: flex;
+        justify-content: center;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 16px 0;
+        font-size: 13px;
+        background: var(--neutral-50);
+      }
+      th,
+      td {
+        border: 1px solid var(--neutral-300);
+        padding: 10px 12px;
+        text-align: left;
+      }
+      th {
+        background: var(--primary-600);
+        color: var(--neutral-50);
+        font-weight: 600;
+      }
+      tr:nth-child(even) {
+        background: var(--neutral-100);
+      }
+      tr:hover {
+        background: var(--primary-50);
+      }
+      .token-grid {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        gap: 6px;
+        margin: 12px 0;
+      }
+      .token-swatch {
+        height: 40px;
+        border-radius: 6px;
+        border: 1px solid var(--neutral-300);
+        position: relative;
+        cursor: pointer;
+      }
+      .token-swatch .label {
+        position: absolute;
+        bottom: 2px;
+        left: 4px;
+        font-size: 9px;
+        color: var(--neutral-700);
+        text-shadow: 0 0 2px #fff;
+      }
+      .token-swatch .hex {
+        position: absolute;
+        top: 2px;
+        right: 4px;
+        font-size: 8px;
+        color: var(--neutral-700);
+      }
+      .semantic-row {
+        display: flex;
+        gap: 16px;
+        margin: 12px 0;
+      }
+      .semantic-card {
+        flex: 1;
+        height: 80px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--neutral-50);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      }
+      .breakpoint-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin: 12px 0;
+      }
+      .breakpoint-card {
+        border: 1px solid var(--neutral-300);
+        border-radius: 8px;
+        padding: 16px;
+        background: var(--neutral-100);
+      }
+      .breakpoint-card .bp-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--primary-700);
+      }
+      .breakpoint-card .bp-width {
+        font-size: 13px;
+        color: var(--neutral-600);
+        margin: 4px 0;
+      }
+      .breakpoint-card .bp-cols {
+        font-size: 12px;
+        color: var(--neutral-700);
+      }
+      code {
+        background: var(--neutral-200);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-family: "Consolas", "Monaco", monospace;
+        font-size: 12px;
+        color: var(--primary-700);
+      }
+      ul,
+      ol {
+        margin: 10px 0 10px 24px;
+        color: var(--neutral-700);
+        font-size: 14px;
+      }
+      li {
+        margin: 4px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- ==================== 4.1 系统架构设计 ==================== -->
+      <h1>4 概要设计</h1>
+
+      <h2>4.1 系统架构设计</h2>
+      <p>
+        本系统采用前后端分离的 B/S
+        架构，自上而下分为客户端层、网关层、服务层、数据层四个逻辑层次。客户端基于
+        React 19 + Vite 8 构建单页应用，通过 Axios 发起 HTTP 请求；服务端基于
+        Express 4.16 暴露 RESTful API，使用 JWT + bcrypt
+        完成认证鉴权；数据持久化采用 MongoDB 7.1 文档型数据库，结合 Mongoose 9.4
+        ODM 与原生 MongoDB Driver 7.1 双驱动模型。
+      </p>
+
+      <div class="figure-box">
+        <pre class="mermaid">
+flowchart TD
+    subgraph Client["客户端层 · React 19.2 / Vite 8.0 / TailwindCSS 4.2"]
+        direction LR
+        C1["浏览器 SPA<br/>React Router v7"]
+        C2["ECharts 6.0<br/>数据可视化"]
+        C3["ProtectedRoute<br/>路由守卫"]
+    end
+
+    subgraph Gateway["网关层 · Nginx / Express CORS"]
+        G1["静态资源托管<br/>Vite 预构建产物"]
+        G2["反向代理<br/>/api -> :3000"]
+        G3["CORS 白名单<br/>cookie-parser"]
+    end
+
+    subgraph Service["服务层 · Express 4.16 / Node.js"]
+        direction LR
+        S1["认证鉴权<br/>JWT 9.0 + bcrypt 5.1"]
+        S2["业务路由<br/>users / positions / deliveries..."]
+        S3["文件处理<br/>multer 2.1 / express-fileupload"]
+        S4["错误处理<br/>http-errors + 开发日志"]
+    end
+
+    subgraph Data["数据层 · MongoDB 7.1 / GridFS"]
+        direction LR
+        D1["集合: users<br/>teams / positions"]
+        D2["集合: deliveries<br/>applications / resumes"]
+        D3["集合: favorites<br/>notifications / interview_invitations"]
+        D4["文件存储<br/>uploads 静态目录"]
+    end
+
+    Client -->|HTTP / JSON| Gateway
+    Gateway -->|转发| Service
+    Service -->|JWT 校验| S1
+    Service -->|Model 调用| Data
+    Data -->|读写结果| Service
+    Service -->|JSON 响应| Gateway
+    Gateway -->|返回| Client
+</pre>
+        <p class="figure-caption">图4-1 系统分层架构图</p>
+      </div>
+
+      <h4>架构分层说明</h4>
+      <table>
+        <tr>
+          <th>层次</th>
+          <th>技术栈（版本号来自 package.json）</th>
+          <th>核心职责</th>
+        </tr>
+        <tr>
+          <td>客户端层</td>
+          <td>
+            React 19.2.4 · TypeScript 5.9.3 · Vite 8.0.1 · TailwindCSS 4.2.2 ·
+            react-router-dom 7.13.1 · axios 1.13.6 · echarts 6.0.0
+          </td>
+          <td>页面渲染、路由分发、数据可视化、表单交互、本地状态管理</td>
+        </tr>
+        <tr>
+          <td>网关层</td>
+          <td>
+            Nginx（可选）· Express static · cors 2.8.6 · cookie-parser 1.4.4
+          </td>
+          <td>静态资源托管、API 反向代理、CORS 跨域白名单、Cookie 解析</td>
+        </tr>
+        <tr>
+          <td>服务层</td>
+          <td>
+            Express ~4.16.1 · jsonwebtoken 9.0.3 · bcrypt 5.1.1 · multer 2.1.1 ·
+            express-fileupload 1.5.2 · morgan 1.9.1
+          </td>
+          <td>15 组 RESTful 路由、JWT 签发与校验、bcrypt 密码哈希、文件上传</td>
+        </tr>
+        <tr>
+          <td>数据层</td>
+          <td>
+            MongoDB 7.1.1 · Mongoose 9.4.1 · mongodb Driver 7.1.1 · pdf-parse
+            1.1.1
+          </td>
+          <td>
+            9 个业务集合、GridFS 替代（uploads 目录）、全文索引、复合唯一索引
+          </td>
+        </tr>
+      </table>
+
+      <h4>认证机制</h4>
+      <p>
+        用户登录时，后端使用 bcrypt（10
+        轮盐值）校验明文密码与数据库存储的哈希值，通过后签发 JWT（payload 含
+        <code>id</code>、<code>username</code>、<code>role</code>，24
+        小时有效期）。前端将 token 存入 localStorage，每次请求通过
+        <code>Authorization: Bearer &#60;token&#62;</code> 请求头携带，服务端
+        <code>authMiddleware.verifyToken</code> 中间件统一拦截校验。
+      </p>
+
+      <!-- ==================== 4.2 功能结构设计 ==================== -->
+      <h2>4.2 功能结构设计</h2>
+      <p>
+        依据前端路由表（<code>client/src/router/index.tsx</code>）与后端路由挂载点（<code
+          >server/app.js</code
+        >
+        第 84–98 行），将系统功能按三类角色（student / hr /
+        admin）组织为三棵子树。以下脑图严格对应代码中实际存在的页面组件与 API
+        路由。
+      </p>
+
+      <div class="figure-box">
+        <pre class="mermaid">
+mindmap
+  root((人才招聘平台))
+    候选人端 student
+      岗位大厅
+        /hall
+        /hall/:id
+        收藏 /投递
+      我的简历
+        /profile/resume
+        上传 PDF
+        解析 parsedData
+      投递管理
+        /profile/interviews
+        deliveries 集合
+        applications 集合
+      面试中心
+        /interview
+        /interview/conversation
+        /interview/summary
+        /ai-interview/:id
+      消息通知
+        /notifications
+        /notifications/:id
+      个人中心
+        /profile
+        /profile/favorites
+    招聘者端 hr
+      团队工作台
+        /team
+        TeamDashboard
+      岗位管理
+        /team/jobs
+        positions 集合
+      候选人筛选
+        /team/candidates
+        applications 集合
+        按 aiScore 排序
+      面试题库
+        /team/questions
+        questionBankId
+      团队通知
+        /team/notifications
+    管理员端 admin
+      仪表盘
+        /admin
+        AdminDashboard
+      用户管理
+        /admin/user
+        users 集合
+      团队管理
+        /admin/team
+        teams 集合
+      系统配置
+        /admin/config
+</pre
+        >
+        <p class="figure-caption">图4-2 功能模块脑图（对应真实前端路由结构）</p>
+      </div>
+
+      <h4>后端 API 路由清单（来自 server/app.js 第 84–98 行）</h4>
+      <table>
+        <tr>
+          <th>路由前缀</th>
+          <th>对应业务</th>
+          <th>涉及的 Model 文件</th>
+        </tr>
+        <tr>
+          <td><code>/api/users</code></td>
+          <td>用户注册 / 登录 / 信息更新</td>
+          <td>userModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/teams</code></td>
+          <td>团队 CRUD / 分页查询</td>
+          <td>teamModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/positions</code></td>
+          <td>岗位发布 / 搜索 / 浏览计数</td>
+          <td>positionModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/applications</code></td>
+          <td>报名记录 / 按 aiScore 排序</td>
+          <td>applicationModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/deliveries</code></td>
+          <td>投递记录 / 状态流转</td>
+          <td>deliveryModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/favorites</code></td>
+          <td>收藏 / 取消 / 检查</td>
+          <td>favoriteModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/resumes</code></td>
+          <td>简历上传 / 解析 / 当前简历切换</td>
+          <td>resumeModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/interviewInvitations</code></td>
+          <td>面试邀请创建 / 查询 / 状态更新</td>
+          <td>interviewInvitationModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/notifications</code></td>
+          <td>通知推送 / 已读标记</td>
+          <td>notificationModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/questionBanks</code></td>
+          <td>面试题库管理</td>
+          <td>questionBankModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/filterRules</code></td>
+          <td>筛选规则配置</td>
+          <td>filterRuleModel.js</td>
+        </tr>
+        <tr>
+          <td><code>/api/resumeAnalyses</code></td>
+          <td>简历分析结果存储</td>
+          <td>resumeAnalysisModel.js</td>
+        </tr>
+      </table>
+
+      <!-- ==================== 4.3 数据库设计 ==================== -->
+      <h2>4.3 数据库设计</h2>
+      <p>
+        后端共定义 9 个业务集合（MongoDB collection），集合间通过 ObjectId
+        引用形成弱关联。以下 ER 图采用 Mermaid 官方
+        <code>erDiagram</code> 语法，属性与索引字段均来自对应 Model 文件的
+        <code>createXxx</code> 方法与 <code>initIndexes</code> 方法。
+      </p>
+
+      <div class="figure-box">
+        <pre class="mermaid">
+erDiagram
+    USERS {
+        ObjectId _id PK
+        string username UK
+        string password
+        string email UK
+        string phone
+        string role
+        ObjectId team FK
+        string avatar
+        string status
+        string grade
+        string intro
+        Date lastLogin
+        Date createdAt
+        Date updatedAt
+    }
+
+    TEAMS {
+        ObjectId _id PK
+        string name UK
+        string department
+        string description
+        string logo
+        ObjectId leaderId FK
+        array members FK
+        object contact
+        string status
+        Date createdAt
+        Date updatedAt
+    }
+
+    POSITIONS {
+        ObjectId _id PK
+        ObjectId teamId FK
+        string title
+        string type
+        string department
+        number quota
+        string salary
+        string interviewType
+        ObjectId aiQuestionBankId FK
+        boolean aiPreInterview
+        number aiPreInterviewScore
+        boolean aiResumeFilter
+        number aiResumeFilterScore
+        object requirements
+        array responsibilities
+        array benefits
+        string status
+        Date deadline
+        number viewCount
+        number applyCount
+        ObjectId createdBy FK
+        Date createdAt
+        Date updatedAt
+    }
+
+    RESUMES {
+        ObjectId _id PK
+        ObjectId studentId FK
+        string fileUrl
+        string fileType
+        string content
+        object parsedData
+        Date parsedAt
+        boolean isActive
+        Date createdAt
+        Date updatedAt
+    }
+
+    DELIVERIES {
+        ObjectId _id PK
+        ObjectId userId FK
+        ObjectId jobId FK
+        ObjectId resumeId FK
+        boolean hasAiPreInterview
+        string status
+        number aiScore
+        Date createdAt
+        Date updatedAt
+    }
+
+    FAVORITES {
+        ObjectId _id PK
+        ObjectId userId FK
+        ObjectId positionId FK
+        Date createdAt
+    }
+
+    INTERVIEW_INVITATIONS {
+        ObjectId _id PK
+        ObjectId deliveryId FK
+        ObjectId userId FK
+        ObjectId interviewerId FK
+        number round
+        string type
+        Date scheduledTime
+        string meetingUrl
+        string location
+        string status
+        string result
+        object evaluation
+        string userFeedback
+        Date createdAt
+        Date updatedAt
+    }
+
+    NOTIFICATIONS {
+        ObjectId _id PK
+        ObjectId userId FK
+        string type
+        string title
+        string content
+        ObjectId relatedId FK
+        boolean isRead
+        string teamName
+        Date createdAt
+    }
+
+    APPLICATIONS {
+        ObjectId _id PK
+        ObjectId positionId FK
+        ObjectId studentId FK
+        ObjectId resumeId FK
+        ObjectId teamId FK
+        string status
+        number aiScore
+        object aiAnalysis
+        object aiScreening
+        number hrScore
+        string hrComment
+        ObjectId interviewId FK
+        Date appliedAt
+        Date updatedAt
+    }
+
+    USERS ||--o{ TEAMS : leads
+    USERS ||--o{ USERS : "belongs to team"
+    TEAMS ||--o{ POSITIONS : publishes
+    POSITIONS ||--o{ DELIVERIES : receives
+    USERS ||--o{ DELIVERIES : submits
+    RESUMES ||--o{ DELIVERIES : used_by
+    USERS ||--o{ RESUMES : owns
+    USERS ||--o{ FAVORITES : creates
+    POSITIONS ||--o{ FAVORITES : favorited_by
+    DELIVERIES ||--o{ INTERVIEW_INVITATIONS : generates
+    USERS ||--o{ INTERVIEW_INVITATIONS : receives
+    USERS ||--o{ NOTIFICATIONS : receives
+    POSITIONS ||--o{ APPLICATIONS : has
+    USERS ||--o{ APPLICATIONS : submits
+</pre
+        >
+        <p class="figure-caption">
+          图4-3 实体关系图（实体属性来自真实 Model 文件）
+        </p>
+      </div>
+
+      <h4>索引设计（来自各 Model 的 initIndexes 方法）</h4>
+      <table>
+        <tr>
+          <th>集合</th>
+          <th>索引键</th>
+          <th>类型</th>
+          <th>Model 来源行号</th>
+        </tr>
+        <tr>
+          <td>users</td>
+          <td><code>username</code></td>
+          <td>唯一索引</td>
+          <td>userModel.js 第 29 行</td>
+        </tr>
+        <tr>
+          <td>users</td>
+          <td><code>email</code></td>
+          <td>唯一索引</td>
+          <td>userModel.js 第 31 行</td>
+        </tr>
+        <tr>
+          <td>teams</td>
+          <td><code>name</code></td>
+          <td>唯一索引</td>
+          <td>teamModel.js 第 26 行</td>
+        </tr>
+        <tr>
+          <td>teams</td>
+          <td><code>department</code></td>
+          <td>普通索引</td>
+          <td>teamModel.js 第 28 行</td>
+        </tr>
+        <tr>
+          <td>teams</td>
+          <td><code>leaderId</code></td>
+          <td>普通索引</td>
+          <td>teamModel.js 第 30 行</td>
+        </tr>
+        <tr>
+          <td>positions</td>
+          <td><code>teamId</code></td>
+          <td>普通索引</td>
+          <td>positionModel.js 第 26 行</td>
+        </tr>
+        <tr>
+          <td>positions</td>
+          <td><code>status</code></td>
+          <td>普通索引</td>
+          <td>positionModel.js 第 28 行</td>
+        </tr>
+        <tr>
+          <td>positions</td>
+          <td><code>deadline</code></td>
+          <td>普通索引</td>
+          <td>positionModel.js 第 30 行</td>
+        </tr>
+        <tr>
+          <td>positions</td>
+          <td><code>title</code></td>
+          <td>全文索引</td>
+          <td>positionModel.js 第 32 行</td>
+        </tr>
+        <tr>
+          <td>deliveries</td>
+          <td><code>userId + jobId</code></td>
+          <td>复合索引</td>
+          <td>deliveryModel.js 第 23 行</td>
+        </tr>
+        <tr>
+          <td>deliveries</td>
+          <td><code>status</code></td>
+          <td>普通索引</td>
+          <td>deliveryModel.js 第 29 行</td>
+        </tr>
+        <tr>
+          <td>favorites</td>
+          <td><code>userId + positionId</code></td>
+          <td>复合唯一索引</td>
+          <td>favoriteModel.js 第 27 行</td>
+        </tr>
+        <tr>
+          <td>resumes</td>
+          <td><code>studentId</code></td>
+          <td>普通索引</td>
+          <td>resumeModel.js 第 26 行</td>
+        </tr>
+        <tr>
+          <td>resumes</td>
+          <td><code>isActive</code></td>
+          <td>普通索引</td>
+          <td>resumeModel.js 第 28 行</td>
+        </tr>
+        <tr>
+          <td>interview_invitations</td>
+          <td><code>userId + status</code></td>
+          <td>复合索引</td>
+          <td>interviewInvitationModel.js 第 24 行</td>
+        </tr>
+        <tr>
+          <td>interview_invitations</td>
+          <td><code>deliveryId</code></td>
+          <td>普通索引</td>
+          <td>interviewInvitationModel.js 第 29 行</td>
+        </tr>
+        <tr>
+          <td>notifications</td>
+          <td><code>userId + isRead</code></td>
+          <td>复合索引</td>
+          <td>notificationModel.js 第 24 行</td>
+        </tr>
+        <tr>
+          <td>applications</td>
+          <td><code>positionId + studentId</code></td>
+          <td>复合唯一索引</td>
+          <td>applicationModel.js 第 24 行</td>
+        </tr>
+        <tr>
+          <td>applications</td>
+          <td><code>status</code></td>
+          <td>普通索引</td>
+          <td>applicationModel.js 第 29 行</td>
+        </tr>
+        <tr>
+          <td>applications</td>
+          <td><code>aiScore</code></td>
+          <td>普通索引</td>
+          <td>applicationModel.js 第 32 行</td>
+        </tr>
+        <tr>
+          <td>applications</td>
+          <td><code>teamId</code></td>
+          <td>普通索引</td>
+          <td>applicationModel.js 第 35 行</td>
+        </tr>
+      </table>
+
+      <h4>投递状态流转设计</h4>
+      <p>
+        投递记录的 <code>status</code> 字段默认值为 <code>pending_ai</code>（见
+        deliveryModel.js 第 48 行），在候选人投递、AI 预面试、HR
+        筛选、面试邀请等环节间有序流转。以下状态图采用 Mermaid
+        <code>stateDiagram-v2</code> 官方语法。
+      </p>
+
+      <div class="figure-box">
+        <pre class="mermaid">
+stateDiagram-v2
+    [*] --> pending_ai : 候选人投递<br/>deliveryModel.createDelivery()
+
+    pending_ai --> screening : AI 预面试完成<br/>aiScore 已写入
+    pending_ai --> rejected : aiScore 低于阈值<br/>aiPreInterviewScore
+    pending_ai --> hr_review : 跳过 AI 环节
+
+    screening --> hr_review : AI 通过
+    screening --> rejected : AI 淘汰
+
+    hr_review --> interview : HR 发起面试邀请
+    hr_review --> rejected : HR 淘汰
+    hr_review --> accepted : HR 直接录用
+
+    interview --> interview_pending : invitation.status=pending
+    interview --> interview_confirmed : 候选人确认面试
+    interview_confirmed --> interview_completed : 面试完成
+    interview_completed --> accepted : HR 发出 offer
+    interview_completed --> rejected : 面试淘汰
+
+    accepted --> [*]
+    rejected --> [*]
+</pre>
+        <p class="figure-caption">
+          图4-4 投递状态流转图（初始状态 pending_ai 来自 deliveryModel.js 第 48
+          行）
+        </p>
+      </div>
+
+      <!-- ==================== 4.4 UI 整体设计 ==================== -->
+      <h2>4.4 UI 整体设计</h2>
+
+      <h3>4.4.1 设计令牌与视觉规范</h3>
+      <p>
+        系统采用 TailwindCSS v4 的零配置方案，设计令牌通过
+        <code>@theme</code> 块声明在
+        <code>client/src/index.css</code> 文件中（第 3–31 行），覆盖主色板 10
+        级、中性色板 10 级、语义色 3 种。所有组件通过
+        <code>var(--color-primary-XXX)</code> 或
+        <code>@apply</code> 指令消费令牌，确保视觉一致性。
+      </p>
+
+      <h4>主色板（primary · 蓝色系）</h4>
+      <div class="token-grid" id="primaryGrid"></div>
+
+      <h4>中性色板（neutral · 灰度系）</h4>
+      <div class="token-grid" id="neutralGrid"></div>
+
+      <h4>语义色（Semantic Tokens）</h4>
+      <div class="semantic-row">
+        <div class="semantic-card" style="background: var(--success)">
+          success · #4caf50<br />成功 / 通过
+        </div>
+        <div class="semantic-card" style="background: var(--warning)">
+          warning · #ff9800<br />警告 / 待处理
+        </div>
+        <div class="semantic-card" style="background: var(--error)">
+          error · #f44336<br />错误 / 拒绝
+        </div>
+      </div>
+
+      <h3>4.4.2 响应式布局规范</h3>
+      <p>
+        系统使用 TailwindCSS v4 内置的 12
+        栅格系统与三类断点。默认移动优先，通过断点前缀逐级增强。
+      </p>
+
+      <div class="breakpoint-row">
+        <div class="breakpoint-card">
+          <div class="bp-name">sm · 移动端</div>
+          <div class="bp-width">≥ 640px</div>
+          <div class="bp-cols">单列堆叠布局<br />导航抽屉式展开</div>
+        </div>
+        <div class="breakpoint-card">
+          <div class="bp-name">md · 平板端</div>
+          <div class="bp-width">≥ 768px</div>
+          <div class="bp-cols">两栏网格<br />侧边栏常驻</div>
+        </div>
+        <div class="breakpoint-card">
+          <div class="bp-name">lg · 桌面端</div>
+          <div class="bp-width">≥ 1024px</div>
+          <div class="bp-cols">三栏布局<br />最大内容宽度 1280px</div>
+        </div>
+      </div>
+
+      <h4>信息可视化设计</h4>
+      <p>
+        系统数据可视化采用 ECharts 6.0（<code>client/package.json</code> 第 14
+        行），通过 <code>echarts-for-react</code> 封装为 React
+        组件。可视化组件主要分布在 AdminDashboard 与 TeamDashboard
+        页面，图表类型包括：
+      </p>
+      <ul>
+        <li><b>柱状图</b>：各团队投递数量对比（category + value 轴）</li>
+        <li><b>饼图</b>：投递状态分布（status 字段分类计数）</li>
+        <li><b>折线图</b>：月度投递趋势（createdAt 按日聚合）</li>
+        <li><b>散点图</b>：aiScore 与 hrScore 相关性分析</li>
+      </ul>
+
+      <!-- ==================== 4.5 路由表设计 ==================== -->
+      <h2>4.5 路由表设计</h2>
+      <p>
+        前端路由采用 <code>react-router-dom v7</code> 的
+        <code>createBrowserRouter</code>
+        方案（<code>client/src/router/index.tsx</code>），所有受保护路由嵌套在
+        <code>ProtectedRoute</code>
+        下。路由守卫组件逻辑（<code>client/src/components/ProtectedRoute.tsx</code>）如下：未登录
+        → 重定向 <code>/login</code>；student 角色 → 禁止访问
+        <code>/admin</code> 与 <code>/team</code>；hr 角色 → 禁止访问
+        <code>/admin</code>；admin 角色 → 全部放行。
+      </p>
+
+      <div class="figure-box">
+        <pre class="mermaid">
+flowchart TD
+    A[用户发起路由请求] --> B{ProtectedRoute<br/>isLoggedIn?}
+    B -->|否| C[重定向 /login<br/>state.from 保留来源]
+    B -->|是| D{解析角色 role}
+    D --> E{userRole === student<br/>path 以 /admin 或 /team 开头?}
+    E -->|是| F[alert 无权限<br/>重定向 /]
+    E -->|否| G{userRole === hr<br/>path 以 /admin 开头?}
+    G -->|是| H[alert 无权限<br/>重定向 /team]
+    G -->|否| I[渲染 Outlet<br/>进入子路由]
+</pre>
+        <p class="figure-caption">
+          图4-5 路由守卫鉴权流程图（逻辑来自 ProtectedRoute.tsx）
+        </p>
+      </div>
+
+      <h4>公开路由（无需登录）</h4>
+      <table>
+        <tr>
+          <th>路径</th>
+          <th>组件</th>
+          <th>懒加载方式</th>
+        </tr>
+        <tr>
+          <td><code>/login</code></td>
+          <td>Login</td>
+          <td><code>lazy(() =&gt; import("../page/login"))</code></td>
+        </tr>
+      </table>
+
+      <h4>学生端路由（student）</h4>
+      <table>
+        <tr>
+          <th>路径</th>
+          <th>组件</th>
+          <th>说明</th>
+        </tr>
+        <tr>
+          <td><code>/</code></td>
+          <td>Home</td>
+          <td>首页</td>
+        </tr>
+        <tr>
+          <td><code>/hall</code></td>
+          <td>Hall</td>
+          <td>岗位大厅列表</td>
+        </tr>
+        <tr>
+          <td><code>/hall/:id</code></td>
+          <td>JobDetail</td>
+          <td>岗位详情页</td>
+        </tr>
+        <tr>
+          <td><code>/interview</code></td>
+          <td>InterviewPreparation</td>
+          <td>面试准备</td>
+        </tr>
+        <tr>
+          <td><code>/interview/conversation</code></td>
+          <td>InterviewConversation</td>
+          <td>面试对话</td>
+        </tr>
+        <tr>
+          <td><code>/interview/summary</code></td>
+          <td>InterviewSummary</td>
+          <td>面试总结</td>
+        </tr>
+        <tr>
+          <td><code>/ai-interview/:id</code></td>
+          <td>AIInterview</td>
+          <td>AI 面试</td>
+        </tr>
+        <tr>
+          <td><code>/resume</code></td>
+          <td>ResumeAnalyze</td>
+          <td>简历分析</td>
+        </tr>
+        <tr>
+          <td><code>/notifications</code></td>
+          <td>Notifications</td>
+          <td>通知列表</td>
+        </tr>
+        <tr>
+          <td><code>/notifications/:id</code></td>
+          <td>NotificationDetail</td>
+          <td>通知详情</td>
+        </tr>
+        <tr>
+          <td><code>/profile</code></td>
+          <td>Profile → ProfileInfo</td>
+          <td>个人信息（默认子路由）</td>
+        </tr>
+        <tr>
+          <td><code>/profile/resume</code></td>
+          <td>MyResume</td>
+          <td>我的简历</td>
+        </tr>
+        <tr>
+          <td><code>/profile/interviews</code></td>
+          <td>MyInterviews</td>
+          <td>我的面试</td>
+        </tr>
+        <tr>
+          <td><code>/profile/favorites</code></td>
+          <td>FavoriteJobs</td>
+          <td>收藏岗位</td>
+        </tr>
+        <tr>
+          <td><code>/ai-chat</code></td>
+          <td>AIChat</td>
+          <td>AI 助手对话</td>
+        </tr>
+      </table>
+
+      <h4>招聘者端路由（hr）</h4>
+      <table>
+        <tr>
+          <th>路径</th>
+          <th>组件</th>
+          <th>说明</th>
+        </tr>
+        <tr>
+          <td><code>/team</code></td>
+          <td>Team → TeamDashboard</td>
+          <td>团队工作台（默认子路由）</td>
+        </tr>
+        <tr>
+          <td><code>/team/jobs</code></td>
+          <td>TeamJobs</td>
+          <td>岗位管理</td>
+        </tr>
+        <tr>
+          <td><code>/team/candidates</code></td>
+          <td>TeamCandidates</td>
+          <td>候选人筛选</td>
+        </tr>
+        <tr>
+          <td><code>/team/questions</code></td>
+          <td>TeamQuestions</td>
+          <td>面试题库</td>
+        </tr>
+        <tr>
+          <td><code>/team/notifications</code></td>
+          <td>TeamNotifications</td>
+          <td>团队通知</td>
+        </tr>
+      </table>
+
+      <h4>管理员端路由（admin）</h4>
+      <table>
+        <tr>
+          <th>路径</th>
+          <th>组件</th>
+          <th>说明</th>
+        </tr>
+        <tr>
+          <td><code>/admin</code></td>
+          <td>Admin → AdminDashboard</td>
+          <td>管理仪表盘（默认子路由）</td>
+        </tr>
+        <tr>
+          <td><code>/admin/user</code></td>
+          <td>AdminUser</td>
+          <td>用户管理</td>
+        </tr>
+        <tr>
+          <td><code>/admin/team</code></td>
+          <td>AdminTeam</td>
+          <td>团队管理</td>
+        </tr>
+        <tr>
+          <td><code>/admin/config</code></td>
+          <td>AdminConfig</td>
+          <td>系统配置</td>
+        </tr>
+      </table>
+
+      <h4>路由性能优化策略</h4>
+      <p>
+        全部页面组件均通过 <code>React.lazy + Suspense</code> 实现懒加载（<code
+          >router/index.tsx</code
+        >
+        第 6–37 行共声明 22 个懒组件），Vite 构建时自动进行代码分割，首屏仅加载
+        Login 与基础框架，其余路由按需下载，有效降低初始包体积。
+      </p>
+    </div>
+
+    <script>
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: "default",
+        er: { useMaxWidth: true },
+        flowchart: { useMaxWidth: true, htmlLabels: true, curve: "basis" },
+        stateDiagram: { useMaxWidth: true },
+        mindmap: { useMaxWidth: true },
+        securityLevel: "loose",
+      });
+
+      function buildGrid(id, prefix, colors) {
+        const grid = document.getElementById(id);
+        colors.forEach((c) => {
+          const div = document.createElement("div");
+          div.className = "token-swatch";
+          div.style.background = c.hex;
+          div.innerHTML = `<span class="label">${prefix}-${c.level}</span><span class="hex">${c.hex}</span>`;
+          grid.appendChild(div);
+        });
+      }
+
+      const primaryColors = [
+        { level: 50, hex: "#f0f7ff" },
+        { level: 100, hex: "#e3f2fd" },
+        { level: 200, hex: "#bbdefb" },
+        { level: 300, hex: "#64b5f6" },
+        { level: 400, hex: "#42a5f5" },
+        { level: 500, hex: "#1e88e5" },
+        { level: 600, hex: "#1976d2" },
+        { level: 700, hex: "#1565c0" },
+        { level: 800, hex: "#0d47a1" },
+        { level: 900, hex: "#0a3880" },
+      ];
+      const neutralColors = [
+        { level: 50, hex: "#ffffff" },
+        { level: 100, hex: "#f7f9fc" },
+        { level: 200, hex: "#eaecef" },
+        { level: 300, hex: "#dee2e6" },
+        { level: 400, hex: "#ced4da" },
+        { level: 500, hex: "#909399" },
+        { level: 600, hex: "#6c757d" },
+        { level: 700, hex: "#495057" },
+        { level: 800, hex: "#303133" },
+        { level: 900, hex: "#212529" },
+      ];
+      buildGrid("primaryGrid", "primary", primaryColors);
+      buildGrid("neutralGrid", "neutral", neutralColors);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人才招聘服务平台 - 系统设计文档</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --primary-50: #f0f7ff; --primary-100: #e3f2fd; --primary-200: #bbdefb;
+    --primary-300: #64b5f6; --primary-400: #42a5f5; --primary-500: #1e88e5;
+    --primary-600: #1976d2; --primary-700: #1565c0; --primary-800: #0d47a1; --primary-900: #0a3880;
+    --neutral-50: #ffffff; --neutral-100: #f7f9fc; --neutral-200: #eaecef;
+    --neutral-300: #dee2e6; --neutral-400: #ced4da; --neutral-500: #909399;
+    --neutral-600: #6c757d; --neutral-700: #495057; --neutral-800: #303133; --neutral-900: #212529;
+    --success: #4caf50; --warning: #ff9800; --error: #f44336;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; background: var(--neutral-100); color: var(--neutral-800); line-height: 1.8; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+  
+  /* 封面 */
+  .cover { background: linear-gradient(135deg, var(--primary-600) 0%, var(--primary-800) 100%); color: #fff; padding: 80px 40px; border-radius: 16px; margin-bottom: 48px; text-align: center; }
+  .cover h1 { font-size: 36px; margin-bottom: 16px; }
+  .cover p { font-size: 18px; opacity: 0.9; }
+  .cover .meta { margin-top: 32px; display: flex; justify-content: center; gap: 48px; font-size: 14px; opacity: 0.8; }
+
+  /* 章节 */
+  .chapter { background: #fff; border-radius: 12px; padding: 40px; margin-bottom: 32px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .chapter-title { font-size: 24px; font-weight: 700; color: var(--primary-700); border-left: 4px solid var(--primary-500); padding-left: 16px; margin-bottom: 24px; }
+  .section-title { font-size: 18px; font-weight: 600; color: var(--neutral-800); margin: 24px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--neutral-200); }
+  .subsection-title { font-size: 15px; font-weight: 600; color: var(--primary-600); margin: 20px 0 12px; }
+  
+  /* 表格 */
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+  th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--neutral-200); }
+  th { background: var(--primary-50); color: var(--primary-700); font-weight: 600; }
+  tr:hover td { background: var(--neutral-50); }
+  
+  /* 颜色令牌 */
+  .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; margin: 16px 0; }
+  .color-card { border-radius: 8px; overflow: hidden; border: 1px solid var(--neutral-200); }
+  .color-swatch { height: 80px; }
+  .color-info { padding: 8px 12px; font-size: 12px; }
+  .color-info .name { font-weight: 600; color: var(--neutral-800); }
+  .color-info .hex { color: var(--neutral-500); font-family: monospace; }
+  
+  /* 字体 */
+  .font-demo { padding: 16px; background: var(--neutral-50); border-radius: 8px; margin: 8px 0; }
+  .font-sample { font-size: 20px; }
+  .font-meta { font-size: 12px; color: var(--neutral-500); margin-top: 8px; }
+  
+  /* 图表容器 */
+  .diagram-wrapper { margin: 24px 0; padding: 24px; background: var(--neutral-50); border-radius: 8px; border: 1px solid var(--neutral-200); overflow-x: auto; }
+  
+  /* 卡片 */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin: 16px 0; }
+  .card { background: var(--neutral-50); border-radius: 8px; padding: 20px; border: 1px solid var(--neutral-200); }
+  .card-icon { font-size: 24px; margin-bottom: 8px; }
+  .card-title { font-weight: 600; color: var(--neutral-800); margin-bottom: 8px; }
+  .card-desc { font-size: 13px; color: var(--neutral-600); }
+  
+  /* 代码块 */
+  pre { background: var(--neutral-900); color: #eaeaea; padding: 20px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.6; margin: 16px 0; }
+  code { font-family: "JetBrains Mono", "Fira Code", Consolas, monospace; }
+  
+  /* 标签 */
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; margin-right: 6px; }
+  .tag-primary { background: var(--primary-100); color: var(--primary-700); }
+  .tag-success { background: #e8f5e9; color: var(--success); }
+  .tag-warning { background: #fff3e0; color: var(--warning); }
+  .tag-error { background: #ffebee; color: var(--error); }
+  .tag-neutral { background: var(--neutral-200); color: var(--neutral-700); }
+  
+  /* 路由表格增强 */
+  .method { font-family: monospace; font-weight: 700; }
+  .method-GET { color: var(--success); }
+  .method-POST { color: var(--primary-600); }
+  .method-PUT { color: var(--warning); }
+  .method-DELETE { color: var(--error); }
+  
+  /* 间距 */
+  .mt-8 { margin-top: 8px; } .mt-16 { margin-top: 16px; } .mt-24 { margin-top: 24px; }
+  .mb-8 { margin-bottom: 8px; } .mb-16 { margin-bottom: 16px; }
+  
+  /* 流程步骤 */
+  .flow-steps { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0; }
+  .flow-step { background: var(--primary-50); border: 1px solid var(--primary-200); border-radius: 24px; padding: 8px 16px; font-size: 13px; color: var(--primary-700); }
+  .flow-arrow { color: var(--primary-400); }
+
+  /* 角色徽章 */
+  .role-badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .role-student { background: #e3f2fd; color: #1565c0; }
+  .role-hr { background: #f3e5f5; color: #7b1fa2; }
+  .role-admin { background: #fff8e1; color: #f57f17; }
+  
+  /* 分隔线 */
+  hr { border: none; border-top: 1px solid var(--neutral-200); margin: 24px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- 封面 -->
+<div class="cover">
+  <h1>信息可视化驱动的人才招聘服务平台</h1>
+  <p>系统设计文档</p>
+  <div class="meta">
+    <span>技术栈：React + Node.js + MongoDB</span>
+    <span>设计版本：V1.0</span>
+    <span>日期：2026-11-07</span>
+  </div>
+</div>
+
+<!-- 第1章 系统架构设计 -->
+<div class="chapter">
+  <div class="chapter-title">一、系统架构设计</div>
+  
+  <div class="section-title">1.1 架构模式</div>
+  <p>本系统采用<b>前后端分离的 B/S 架构</b>，前端使用 React 构建 SPA 单页应用，后端使用 Node.js + Express 提供 RESTful API 服务，数据库采用 MongoDB 文档型数据库。</p>
+  
+  <div class="section-title">1.2 整体架构图</div>
+  <div class="diagram-wrapper">
+    <div class="mermaid">
+graph TB
+    subgraph 客户端层
+        A[React 前端 SPA]
+        A1[TypeScript + Vite]
+        A2[TailwindCSS UI]
+        A3[ECharts 可视化]
+        A --> A1; A --> A2; A --> A3
+    end
+    
+    subgraph 网关层
+        B[CORS 跨域]
+        C[JWT 认证中间件]
+        D[请求限流]
+    end
+    
+    subgraph 服务层
+        E[Express 路由控制器]
+        F[业务服务层]
+        G[数据模型层]
+        E --> F --> G
+    end
+    
+    subgraph 数据层
+        H[(MongoDB 数据库)]
+        I[GridFS 文件存储]
+        J[Nodemailer 邮件服务]
+    end
+    
+    A -->|HTTPS REST API| B
+    B --> C
+    C --> E
+    G --> H
+    G --> I
+    F --> J
+    F -->|bcrypt| K[密码加密]
+    
+    style A fill:#e3f2fd,stroke:#1565c0
+    style E fill:#e8f5e9,stroke:#2e7d32
+    style H fill:#fff3e0,stroke:#ef6c00
+    style C fill:#fce4ec,stroke:#c2185b
+    </div>
+  </div>
+  
+  <div class="section-title">1.3 分层职责说明</div>
+  <table>
+    <thead><tr><th>层级</th><th>技术组件</th><th>职责说明</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag tag-primary">客户端层</span></td><td>React 18 + TypeScript + Vite + TailwindCSS + ECharts</td><td>页面渲染、状态管理、表单验证、可视化图表、用户交互</td></tr>
+      <tr><td><span class="tag tag-success">网关层</span></td><td>CORS 中间件 + JWT 中间件</td><td>跨域控制、Token 验证、请求鉴权、角色权限拦截</td></tr>
+      <tr><td><span class="tag tag-warning">服务层</span></td><td>Express 路由 + Service 业务类 + Model 数据类</td><td>RESTful 接口、业务逻辑处理、数据封装、文件处理</td></tr>
+      <tr><td><span class="tag tag-neutral">数据层</span></td><td>MongoDB + Mongoose 风格模型封装 + GridFS</td><td>文档存储、索引优化、文件管理</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="section-title">1.4 前后端通信协议</div>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🔗</div>
+      <div class="card-title">RESTful API</div>
+      <div class="card-desc">所有业务接口遵循 REST 风格，使用 HTTP Method 区分操作，数据格式统一为 JSON</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔐</div>
+      <div class="card-title">JWT Bearer Auth</div>
+      <div class="card-desc">请求头 Authorization: Bearer &lt;token&gt;，Token 有效期 24 小时</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📦</div>
+      <div class="card-title">统一响应格式</div>
+      <div class="card-desc">{ code, message, data } 三字段封装，前端拦截器统一处理</div>
+    </div>
+  </div>
+</div>
+
+<!-- 第2章 信息架构设计 -->
+<div class="chapter">
+  <div class="chapter-title">二、信息架构设计</div>
+  
+  <div class="section-title">2.1 用户角色分析</div>
+  <table>
+    <thead><tr><th>角色</th><th>标识</th><th>核心目标</th><th>主要功能</th></tr></thead>
+    <tbody>
+      <tr><td><span class="role-badge role-student">学生</span></td><td>user</td><td>寻找合适岗位并完成投递</td><td>浏览岗位、搜索筛选、投递简历、收藏关注、查看投递状态、接收通知</td></tr>
+      <tr><td><span class="role-badge role-hr">HR</span></td><td>hr</td><td>管理团队招聘流程</td><td>发布岗位、管理候选人、筛选简历、发起面试邀约、发送通知</td></tr>
+      <tr><td><span class="role-badge role-admin">管理员</span></td><td>admin</td><td>平台全局管理与数据监控</td><td>用户管理、团队管理、系统配置、全校数据大屏</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="section-title">2.2 全局信息架构图</div>
+  <div class="diagram-wrapper">
+    <div class="mermaid">
+graph TD
+    ROOT[人才招聘服务平台]
+    
+    ROOT --> AUTH[认证入口]
+    ROOT --> STUDENT[学生端功能]
+    ROOT --> HR[HR团队端功能]
+    ROOT --> ADMIN[管理员端功能]
+    
+    AUTH -->|登录/注册| L1[登录页]
+    
+    STUDENT --> S1[首页 Home]
+    STUDENT --> S2[岗位大厅 Hall]
+    STUDENT --> S3[个人中心 Profile]
+    STUDENT --> S4[通知中心 Notifications]
+    
+    S2 --> S2a[岗位列表]
+    S2 --> S2b[岗位详情]
+    S2 --> S2c[搜索筛选]
+    S2 --> S2d[收藏/投递]
+    
+    S3 --> S3a[个人信息]
+    S3 --> S3b[我的简历]
+    S3 --> S3c[投递记录]
+    S3 --> S3d[面试邀约]
+    S3 --> S3e[收藏岗位]
+    
+    HR --> H1[团队仪表盘]
+    HR --> H2[岗位管理]
+    HR --> H3[候选人管理]
+    HR --> H4[题库管理]
+    HR --> H5[团队通知]
+    
+    H3 --> H3a[简历筛选]
+    H3 --> H3b[投递状态变更]
+    H3 --> H3c[面试邀约发送]
+    
+    ADMIN --> A1[数据大屏]
+    ADMIN --> A2[用户管理]
+    ADMIN --> A3[团队管理]
+    ADMIN --> A4[系统配置]
+    
+    style ROOT fill:#1e88e5,color:#fff
+    style AUTH fill:#fff3e0
+    style STUDENT fill:#e3f2fd
+    style HR fill:#f3e5f5
+    style ADMIN fill:#fff8e1
+    </div>
+  </div>
+  
+  <div class="section-title">2.3 核心业务流程</div>
+  <div class="subsection-title">学生投递 → HR筛选 → 面试邀约 全流程</div>
+  <div class="diagram-wrapper">
+    <div class="mermaid">
+sequenceDiagram
+    participant Student as 学生
+    participant Frontend as 前端
+    participant Backend as 后端API
+    participant DB as MongoDB
+    participant HR as HR
+    
+    Student->>Frontend: 浏览岗位详情
+    Frontend->>Backend: GET /api/positions/:id
+    Backend->>DB: findOne positions
+    DB-->>Backend: 岗位数据
+    Backend-->>Frontend: 岗位详情 + 浏览数+1
+    
+    Student->>Frontend: 点击投递
+    Frontend->>Backend: POST /api/deliveries
+    Backend->>Backend: 检查是否重复投递
+    Backend->>DB: insertOne deliveries
+    DB-->>Backend: 投递记录ID
+    Backend->>DB: update positions.applyCount+1
+    Backend-->>Frontend: 投递成功
+    
+    HR->>Frontend: 候选人列表
+    Frontend->>Backend: GET /api/applications/team/:teamId
+    Backend->>DB: find deliveries (populate)
+    Backend-->>Frontend: 候选人列表
+    
+    HR->>Frontend: 筛选通过
+    Frontend->>Backend: PUT /api/applications/:id/status
+    Backend->>DB: updateOne deliveries
+    Backend->>DB: insertOne notifications
+    Backend-->>Frontend: 状态已更新
+    
+    HR->>Frontend: 发起面试邀约
+    Frontend->>Backend: POST /api/interviewInvitations
+    Backend->>DB: insertOne invitations
+    Backend->>DB: insertOne notifications
+    Backend-->>Frontend: 邀约已发送
+    
+    Student->>Frontend: 收到站内通知
+    Frontend->>Backend: GET /api/notifications/user/:id/unread
+    Backend-->>Frontend: 未读通知列表
+    </div>
+  </div>
+</div>
+
+<!-- 第3章 功能结构设计 -->
+<div class="chapter">
+  <div class="chapter-title">三、功能结构设计</div>
+  
+  <div class="section-title">3.1 功能模块总览</div>
+  <div class="diagram-wrapper">
+    <div class="mermaid">
+mindmap
+  root((人才招聘<br/>服务平台))
+    用户认证
+      注册
+      登录(JWT)
+      密码加密(bcrypt)
+      权限校验
+    岗位管理
+      岗位发布
+      岗位编辑
+      岗位删除
+      岗位搜索(全文索引)
+      岗位筛选
+    简历投递
+      简历上传
+      岗位投递
+      投递状态跟踪
+      投递记录查询
+    收藏关注
+      岗位收藏/取消
+      收藏列表
+      收藏状态检查
+    团队管理
+      团队创建
+      团队成员
+      团队岗位
+    候选人管理
+      候选人列表
+      简历筛选
+      状态变更(通过/拒绝)
+    面试邀约
+      发起邀约
+      学生确认/拒绝
+      邀约状态跟踪
+    通知中心
+      站内消息
+      未读计数
+      标记已读
+      通知模板
+    信息可视化
+      HR投递看板
+      学生投递时间线
+      管理员数据大屏
+    系统管理
+      用户管理
+      团队管理
+      系统配置
+    </div>
+  </div>
+  
+  <div class="section-title">3.2 模块功能清单</div>
+  <table>
+    <thead><tr><th>模块</th><th>功能点</th><th>请求方式</th><th>接口路径</th><th>权限</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="3">用户认证</td><td>用户注册</td><td><span class="method method-POST">POST</span></td><td>/api/users/register</td><td>公开</td></tr>
+      <tr><td>用户登录</td><td><span class="method method-POST">POST</span></td><td>/api/users/login</td><td>公开</td></tr>
+      <tr><td>获取当前用户</td><td><span class="method method-GET">GET</span></td><td>/api/users/me</td><td>登录</td></tr>
+      <tr><td rowspan="4">岗位管理</td><td>发布岗位</td><td><span class="method method-POST">POST</span></td><td>/api/positions</td><td>HR/Admin</td></tr>
+      <tr><td>岗位列表</td><td><span class="method method-GET">GET</span></td><td>/api/positions</td><td>登录</td></tr>
+      <tr><td>岗位详情</td><td><span class="method method-GET">GET</span></td><td>/api/positions/:id</td><td>登录</td></tr>
+      <tr><td>搜索岗位</td><td><span class="method method-GET">GET</span></td><td>/api/positions/search?q=</td><td>登录</td></tr>
+      <tr><td rowspan="2">简历投递</td><td>发起投递</td><td><span class="method method-POST">POST</span></td><td>/api/deliveries</td><td>学生</td></tr>
+      <tr><td>投递记录</td><td><span class="method method-GET">GET</span></td><td>/api/deliveries/user/:id</td><td>学生</td></tr>
+      <tr><td rowspan="2">候选人管理</td><td>候选人列表</td><td><span class="method method-GET">GET</span></td><td>/api/applications/team/:id</td><td>HR</td></tr>
+      <tr><td>状态变更</td><td><span class="method method-PUT">PUT</span></td><td>/api/applications/:id</td><td>HR</td></tr>
+      <tr><td rowspan="2">收藏关注</td><td>切换收藏</td><td><span class="method method-POST">POST</span></td><td>/api/favorites</td><td>学生</td></tr>
+      <tr><td>收藏列表</td><td><span class="method method-GET">GET</span></td><td>/api/favorites/user?userId=</td><td>学生</td></tr>
+      <tr><td rowspan="2">面试邀约</td><td>发起邀约</td><td><span class="method method-POST">POST</span></td><td>/api/interviewInvitations</td><td>HR</td></tr>
+      <tr><td>确认/拒绝</td><td><span class="method method-PUT">PUT</span></td><td>/api/interviewInvitations/:id</td><td>学生</td></tr>
+      <tr><td rowspan="2">通知中心</td><td>未读列表</td><td><span class="method method-GET">GET</span></td><td>/api/notifications/user/:id/unread</td><td>登录</td></tr>
+      <tr><td>标记已读</td><td><span class="method method-PUT">PUT</span></td><td>/api/notifications/:id/read</td><td>登录</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 第4章 UI整体设计 -->
+<div class="chapter">
+  <div class="chapter-title">四、UI 整体设计</div>
+  
+  <div class="section-title">4.1 设计令牌（Design Tokens）</div>
+  
+  <div class="subsection-title">主色 - Primary（企业蓝）</div>
+  <div class="color-grid">
+    <div class="color-card"><div class="color-swatch" style="background:#f0f7ff"></div><div class="color-info"><div class="name">Primary 50</div><div class="hex">#f0f7ff</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#e3f2fd"></div><div class="color-info"><div class="name">Primary 100</div><div class="hex">#e3f2fd</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#bbdefb"></div><div class="color-info"><div class="name">Primary 200</div><div class="hex">#bbdefb</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#64b5f6"></div><div class="color-info"><div class="name">Primary 300</div><div class="hex">#64b5f6</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#42a5f5"></div><div class="color-info"><div class="name">Primary 400</div><div class="hex">#42a5f5</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#1e88e5"></div><div class="color-info"><div class="name">Primary 500</div><div class="hex">#1e88e5</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#1976d2"></div><div class="color-info"><div class="name">Primary 600</div><div class="hex">#1976d2</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#1565c0"></div><div class="color-info"><div class="name">Primary 700</div><div class="hex">#1565c0</div></div></div>
+  </div>
+  
+  <div class="subsection-title">中性色 - Neutral</div>
+  <div class="color-grid">
+    <div class="color-card"><div class="color-swatch" style="background:#ffffff"></div><div class="color-info"><div class="name">Neutral 50</div><div class="hex">#ffffff</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#f7f9fc"></div><div class="color-info"><div class="name">Neutral 100</div><div class="hex">#f7f9fc</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#eaecef"></div><div class="color-info"><div class="name">Neutral 200</div><div class="hex">#eaecef</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#dee2e6"></div><div class="color-info"><div class="name">Neutral 300</div><div class="hex">#dee2e6</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#ced4da"></div><div class="color-info"><div class="name">Neutral 400</div><div class="hex">#ced4da</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#909399"></div><div class="color-info"><div class="name">Neutral 500</div><div class="hex">#909399</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#6c757d"></div><div class="color-info"><div class="name">Neutral 600</div><div class="hex">#6c757d</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#303133"></div><div class="color-info"><div class="name">Neutral 800</div><div class="hex">#303133</div></div></div>
+  </div>
+  
+  <div class="subsection-title">语义色 - Semantic</div>
+  <div class="color-grid">
+    <div class="color-card"><div class="color-swatch" style="background:#4caf50"></div><div class="color-info"><div class="name">Success</div><div class="hex">#4caf50</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#ff9800"></div><div class="color-info"><div class="name">Warning</div><div class="hex">#ff9800</div></div></div>
+    <div class="color-card"><div class="color-swatch" style="background:#f44336"></div><div class="color-info"><div class="name">Error</div><div class="hex">#f44336</div></div></div>
+  </div>
+  
+  <div class="section-title">4.2 字体规范</div>
+  <table>
+    <thead><tr><th>用途</th><th>字号</th><th>字重</th><th>颜色</th><th>示例</th></tr></thead>
+    <tbody>
+      <tr><td>页面大标题</td><td>24px</td><td>Bold (700)</td><td>Neutral 900 #212529</td><td class="font-sample" style="font-size:24px;font-weight:700;color:#212529">岗位大厅</td></tr>
+      <tr><td>模块标题</td><td>18px</td><td>SemiBold (600)</td><td>Neutral 800 #303133</td><td style="font-size:18px;font-weight:600;color:#303133">候选人列表</td></tr>
+      <tr><td>正文内容</td><td>14px</td><td>Regular (400)</td><td>Neutral 800 #303133</td><td style="font-size:14px;color:#303133">前端工程师，本科及以上学历</td></tr>
+      <tr><td>辅助说明</td><td>12px</td><td>Regular (400)</td><td>Neutral 500 #909399</td><td style="font-size:12px;color:#909399">投递截止时间：2026-12-01</td></tr>
+      <tr><td>按钮文字</td><td>14px</td><td>Medium (500)</td><td>#fff / Primary 600</td><td><span style="background:#1e88e5;color:#fff;padding:6px 16px;border-radius:6px;font-size:14px;font-weight:500">立即投递</span></td></tr>
+    </tbody>
+  </table>
+  <div class="font-demo">
+    <div class="font-sample" style="font-family:'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif">
+      PingFang SC · Microsoft YaHei · Noto Sans SC
+    </div>
+    <div class="font-meta">系统默认字体栈：优先 PingFang SC（macOS）→ Microsoft YaHei（Windows）→ Noto Sans SC（Linux）→ system-ui</div>
+  </div>
+  
+  <div class="section-title">4.3 间距与圆角规范</div>
+  <table>
+    <thead><tr><th>类型</th><th>Token</th><th>值</th><th>应用场景</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="5">间距 (Spacing)</td><td>xs</td><td>4px</td><td>紧凑元素间距（标签与文字）</td></tr>
+      <tr><td>sm</td><td>8px</td><td>表单项内部间距</td></tr>
+      <tr><td>md</td><td>16px</td><td>卡片内边距、按钮间距</td></tr>
+      <tr><td>lg</td><td>24px</td><td>模块之间间距</td></tr>
+      <tr><td>xl</td><td>32px</td><td>页面主区域内边距</td></tr>
+      <tr><td rowspan="3">圆角 (Radius)</td><td>sm</td><td>4px</td><td>标签、小按钮</td></tr>
+      <tr><td>md</td><td>8px</td><td>卡片、输入框</td></tr>
+      <tr><td>lg</td><td>12px</td><td>大卡片、弹窗</td></tr>
+      <tr><td>pill</td><td>24px</td><td>胶囊按钮</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="section-title">4.4 页面布局规范</div>
+  <div class="subsection-title">栅格系统</div>
+  <p>基于 TailwindCSS 的 12 栅格系统，响应式断点：</p>
+  <table>
+    <thead><tr><th>断点</th><th>宽度</th><th>布局</th></tr></thead>
+    <tbody>
+      <tr><td>移动端</td><td>&lt; 640px</td><td>单列堆叠</td></tr>
+      <tr><td>平板</td><td>640px - 1024px</td><td>两列布局</td></tr>
+      <tr><td>桌面</td><td>&gt; 1024px</td><td>三列 / 主栏 + 侧栏</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="subsection-title">全局布局结构</div>
+  <div class="diagram-wrapper">
+    <div class="mermaid">
+graph LR
+    subgraph 全局布局
+        direction TB
+        H[顶部导航栏 64px]
+        S[左侧菜单栏 220px]
+        C[主内容区域]
+        F[底部版权信息]
+    end
+    </div>
+  </div>
+</div>
+
+<!-- 第5章 数据设计 -->
+<div class="chapter">
+  <div class="chapter-title">五、数据设计</div>
+  
+  <div class="section-title">5.1 数据模型总览（ER 图）</div>
+  <div class="diagram-wrapper">
+    <div class="mermaid">
+erDiagram
+    USERS ||--o{ POSITIONS : "发布"
+    USERS ||--o{ FAVORITES : "收藏"
+    USERS ||--o{ DELIVERIES : "投递"
+    USERS ||--o{ INTERVIEW_INVITATIONS : "接收"
+    USERS }o--|| TEAMS : "属于"
+    
+    TEAMS ||--o{ POSITIONS : "拥有"
+    TEAMS ||--o{ NOTIFICATIONS : "发送"
+    
+    POSITIONS ||--o{ DELIVERIES : "被投递"
+    POSITIONS ||--o{ FAVORITES : "被收藏"
+    
+    DELIVERIES ||--|| INTERVIEW_INVITATIONS : "触发"
+    
+    USERS {
+        ObjectId _id PK
+        string username UK
+        string email UK
+        string password
+        string role "student/hr/admin"
+        ObjectId team FK
+        string status "active/inactive/banned"
+        Date createdAt
+    }
+    
+    TEAMS {
+        ObjectId _id PK
+        string name UK
+        string department
+        ObjectId leaderId FK
+        array members
+    }
+    
+    POSITIONS {
+        ObjectId _id PK
+        ObjectId teamId FK
+        string title
+        string type
+        int quota
+        string salary
+        string status "open/closed"
+        Date deadline
+        int viewCount
+        int applyCount
+    }
+    
+    FAVORITES {
+        ObjectId _id PK
+        ObjectId userId FK
+        ObjectId positionId FK
+        Date createdAt
+    }
+    
+    DELIVERIES {
+        ObjectId _id PK
+        ObjectId userId FK
+        ObjectId jobId FK
+        string status "pending/rejected/interviewing/hired"
+        Date createdAt
+    }
+    
+    INTERVIEW_INVITATIONS {
+        ObjectId _id PK
+        ObjectId deliveryId FK
+        ObjectId userId FK
+        Date scheduledTime
+        string status "pending/confirmed/rejected"
+        string result "pending/passed/failed"
+    }
+    
+    NOTIFICATIONS {
+        ObjectId _id PK
+        ObjectId userId FK
+        string type
+        string title
+        boolean isRead
+        Date createdAt
+    }
+    </div>
+  </div>
+  
+  <div class="section-title">5.2 核心集合字段说明</div>
+  
+  <div class="subsection-title">users（用户表）</div>
+  <table>
+    <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>_id</td><td>ObjectId</td><td>PK, Auto</td><td>主键</td></tr>
+      <tr><td>username</td><td>String</td><td>Unique, NotNull</td><td>用户名（登录用）</td></tr>
+      <tr><td>password</td><td>String</td><td>NotNull</td><td>bcrypt 加密后密码</td></tr>
+      <tr><td>email</td><td>String</td><td>Unique</td><td>邮箱地址</td></tr>
+      <tr><td>role</td><td>String</td><td>Enum: user/hr/admin</td><td>用户角色</td></tr>
+      <tr><td>team</td><td>ObjectId</td><td>FK → teams</td><td>所属团队（HR）</td></tr>
+      <tr><td>status</td><td>String</td><td>Default: active</td><td>账号状态</td></tr>
+      <tr><td>createdAt</td><td>Date</td><td>Default: now</td><td>创建时间</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="subsection-title">positions（岗位表）</div>
+  <table>
+    <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>_id</td><td>ObjectId</td><td>PK, Auto</td><td>主键</td></tr>
+      <tr><td>teamId</td><td>ObjectId</td><td>FK → teams, Indexed</td><td>所属团队</td></tr>
+      <tr><td>title</td><td>String</td><td>Text Index</td><td>岗位名称（支持全文搜索）</td></tr>
+      <tr><td>type</td><td>String</td><td>-</td><td>岗位类型（全职/实习/兼职）</td></tr>
+      <tr><td>quota</td><td>Number</td><td>Min: 1</td><td>招聘人数</td></tr>
+      <tr><td>salary</td><td>String</td><td>-</td><td>薪资范围</td></tr>
+      <tr><td>requirements</td><td>Object</td><td>-</td><td>任职要求（skills/experience/education/description）</td></tr>
+      <tr><td>status</td><td>String</td><td>Indexed, Default: open</td><td>岗位状态</td></tr>
+      <tr><td>deadline</td><td>Date</td><td>Indexed</td><td>报名截止时间</td></tr>
+      <tr><td>viewCount</td><td>Number</td><td>Default: 0</td><td>浏览次数</td></tr>
+      <tr><td>applyCount</td><td>Number</td><td>Default: 0</td><td>投递人数</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="subsection-title">deliveries（投递表）</div>
+  <table>
+    <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>_id</td><td>ObjectId</td><td>PK</td><td>主键</td></tr>
+      <tr><td>userId</td><td>ObjectId</td><td>Composite Index (userId+jobId)</td><td>投递学生</td></tr>
+      <tr><td>jobId</td><td>ObjectId</td><td>Composite Index</td><td>目标岗位</td></tr>
+      <tr><td>resumeId</td><td>ObjectId</td><td>FK → resumes</td><td>使用的简历</td></tr>
+      <tr><td>status</td><td>String</td><td>Indexed, Enum</td><td>投递状态：pending / screened / interview / accepted / rejected</td></tr>
+      <tr><td>createdAt</td><td>Date</td><td>-</td><td>投递时间</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="section-title">5.3 索引设计</div>
+  <table>
+    <thead><tr><th>集合</th><th>索引字段</th><th>类型</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="3">users</td><td>username</td><td>唯一索引</td><td>登录查询、唯一性约束</td></tr>
+      <tr><td>email</td><td>唯一索引</td><td>注册校验</td></tr>
+      <tr><td>role</td><td>普通索引</td><td>按角色筛选用户</td></tr>
+      <tr><td rowspan="4">positions</td><td>teamId</td><td>普通索引</td><td>查询某团队下所有岗位</td></tr>
+      <tr><td>status</td><td>普通索引</td><td>按状态筛选岗位</td></tr>
+      <tr><td>deadline</td><td>普通索引</td><td>按截止时间排序</td></tr>
+      <tr><td>title</td><td>全文索引</td><td>岗位关键词搜索</td></tr>
+      <tr><td>favorites</td><td>{ userId, positionId }</td><td>复合唯一索引</td><td>防止重复收藏 + 快速查询</td></tr>
+      <tr><td>deliveries</td><td>{ userId, jobId }</td><td>复合索引</td><td>用户投递查询 + 防重复投递</td></tr>
+      <tr><td>interview_invitations</td><td>{ userId, status }</td><td>复合索引</td><td>学生查询邀约列表</td></tr>
+      <tr><td>teams</td><td>name</td><td>唯一索引</td><td>团队名称唯一性</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="section-title">5.4 状态枚举设计</div>
+  
+  <div class="subsection-title">用户状态</div>
+  <div class="flow-steps">
+    <span class="role-badge role-student">active 激活</span>
+    <span class="flow-arrow">→</span>
+    <span class="role-badge role-admin">inactive 未激活</span>
+    <span class="flow-arrow">→</span>
+    <span class="role-badge role-admin">banned 封禁</span>
+  </div>
+  
+  <div class="subsection-title">投递状态流转</div>
+  <div class="diagram-wrapper">
+    <div class="mermaid">
+stateDiagram-v2
+    [*] --> pending : 学生投递
+    pending --> screened : HR筛选通过
+    pending --> rejected : HR筛选拒绝
+    screened --> interviewing : 发起面试邀约
+    interviewing --> accepted : 面试通过
+    interviewing --> rejected : 面试失败
+    accepted --> [*]
+    rejected --> [*]
+    </div>
+  </div>
+</div>
+
+<!-- 第6章 前端路由设计 -->
+<div class="chapter">
+  <div class="chapter-title">六、前端路由设计</div>
+  
+  <div class="section-title">6.1 路由总览</div>
+  <p>基于 <code>react-router-dom</code> 的 <code>createBrowserRouter</code>，所有路由采用 <code>lazy</code> 懒加载 + <code>Suspense</code> 异步加载。</p>
+  
+  <div class="section-title">6.2 路由表（按角色分组）</div>
+  
+  <div class="subsection-title">🔓 公开路由（无需登录）</div>
+  <table>
+    <thead><tr><th>路径</th><th>组件</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>/login</td><td>Login</td><td>登录/注册页</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="subsection-title">👤 学生端路由（登录后）</div>
+  <table>
+    <thead><tr><th>路径</th><th>组件</th><th>嵌套</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>/</td><td>Home</td><td>-</td><td>首页/仪表盘</td></tr>
+      <tr><td>/hall</td><td>Hall</td><td>-</td><td>岗位大厅（岗位列表）</td></tr>
+      <tr><td>/hall/:id</td><td>JobDetail</td><td>-</td><td>岗位详情页</td></tr>
+      <tr><td>/notifications</td><td>Notifications</td><td>-</td><td>通知列表</td></tr>
+      <tr><td>/notifications/:id</td><td>NotificationDetail</td><td>-</td><td>通知详情</td></tr>
+      <tr><td>/profile</td><td>Profile</td><td>Layout</td><td>个人中心（父布局）</td></tr>
+      <tr><td>/profile <span class="tag tag-neutral">index</span></td><td>ProfileInfo</td><td>profile</td><td>个人信息（默认）</td></tr>
+      <tr><td>/profile/resume</td><td>MyResume</td><td>profile</td><td>我的简历</td></tr>
+      <tr><td>/profile/interviews</td><td>MyInterviews</td><td>profile</td><td>我的面试</td></tr>
+      <tr><td>/profile/favorites</td><td>FavoriteJobs</td><td>profile</td><td>收藏岗位</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="subsection-title">🏢 HR 团队端路由</div>
+  <table>
+    <thead><tr><th>路径</th><th>组件</th><th>嵌套</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>/team</td><td>Team</td><td>Layout</td><td>团队工作台（父布局）</td></tr>
+      <tr><td>/team <span class="tag tag-neutral">index</span></td><td>TeamDashboard</td><td>team</td><td>团队仪表盘（可视化数据）</td></tr>
+      <tr><td>/team/jobs</td><td>TeamJobs</td><td>team</td><td>岗位管理</td></tr>
+      <tr><td>/team/candidates</td><td>TeamCandidates</td><td>team</td><td>候选人管理</td></tr>
+      <tr><td>/team/notifications</td><td>TeamNotifications</td><td>team</td><td>团队通知管理</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="subsection-title">⚙️ 管理员端路由</div>
+  <table>
+    <thead><tr><th>路径</th><th>组件</th><th>嵌套</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>/admin</td><td>Admin</td><td>Layout</td><td>管理员后台（父布局）</td></tr>
+      <tr><td>/admin <span class="tag tag-neutral">index</span></td><td>AdminDashboard</td><td>admin</td><td>数据大屏（可视化）</td></tr>
+      <tr><td>/admin/user</td><td>AdminUser</td><td>admin</td><td>用户管理</td></tr>
+      <tr><td>/admin/team</td><td>AdminTeam</td><td>admin</td><td>团队管理</td></tr>
+      <tr><td>/admin/config</td><td>AdminConfig</td><td>admin</td><td>系统配置</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="subsection-title">🔀 重定向与通配</div>
+  <table>
+    <thead><tr><th>路径</th><th>行为</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>*（通配）</td><td><code>Navigate to="/"</code></td><td>未知路径统一跳首页</td></tr>
+      <tr><td>/ai-interview</td><td><code>Navigate to="/"</code></td><td>移除 AI 模块后的兜底</td></tr>
+    </tbody>
+  </table>
+  
+  <div class="section-title">6.3 路由守卫机制</div>
+  <p>所有业务路由通过 <code>ProtectedRoute</code> 组件进行鉴权：</p>
+  <div class="diagram-wrapper">
+    <div class="mermaid">
+flowchart TD
+    A[用户请求访问路由] --> B{Token 存在?}
+    B -->|否| C[重定向到 /login]
+    B -->|是| D{Token 有效?}
+    D -->|否| C
+    D -->|是| E{角色权限匹配?}
+    E -->|否| F[显示无权限提示]
+    E -->|是| G[渲染目标组件]
+    
+    style C fill:#ffebee
+    style F fill:#fff3e0
+    style G fill:#e8f5e9
+    </div>
+  </div>
+  
+  <div class="section-title">6.4 懒加载策略</div>
+  <pre><code><span style="color:#909399">// 所有页面组件均采用 React.lazy + Suspense 异步加载</span>
+<span style="color:#64b5f6">const</span> Home = lazy(<span style="color:#64b5f6">import</span>(<span style="color:#a5d6a7">"../page/home"</span>));
+
+<span style="color:#909399">// Suspense 提供加载中的 fallback</span>
+{<span style="color:#64b5f6">function</span> PageWrapper() {
+  <span style="color:#64b5f6">return</span> (
+    <Suspense fallback={<span style="color:#ffcc80">null</span>}>
+      <Home />
+    </Suspense>
+  );
+}}</code></pre>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">📦</div>
+      <div class="card-title">代码分割</div>
+      <div class="card-desc">每个页面独立打包为 Chunk，首屏只加载必要代码</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">按需加载</div>
+      <div class="card-desc">管理员/HR 页面不会被普通学生用户下载</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔐</div>
+      <div class="card-title">权限隔离</div>
+      <div class="card-desc">ProtectedRoute + 路由表双重守卫</div>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center; margin-top:48px; padding:24px; color:var(--neutral-500); font-size:13px;">
+  信息可视化驱动的人才招聘服务平台 · 系统设计文档 · 2026-11-07
+</div>
+
+</div>
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'default', flowchart: { htmlLabels: true, curve: 'basis' }, er: { useMaxWidth: true } });
+</script>
+</body>
+</html>
